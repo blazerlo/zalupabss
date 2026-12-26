@@ -1123,6 +1123,7 @@ type TokenSpawnData__DARKLUA_TYPE_am = {
 	read Dur: number?,
 	read Icon: string,
 	read Rainbow: boolean?,
+	read Transparent: boolean?,
 }
 
 type TokenCollectData__DARKLUA_TYPE_an = {
@@ -1139,6 +1140,7 @@ type Token__DARKLUA_TYPE_ap = {
 	read Bucket1: TokenBucket__DARKLUA_TYPE_aq,
 	read Bucket2: TokenBucket__DARKLUA_TYPE_aq?,
 	read Name: string?,
+	read Transparent: boolean?,
 }
 
 type TokenBucket__DARKLUA_TYPE_aq = { [number]: Vector3? } | { [number]: BuffToken__DARKLUA_TYPE_ao? }
@@ -20186,14 +20188,8 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Label("Session Honey: 0?", "session_honey"),
 		UI.Label("Honey Per Hour: 0?", "honey_per_hour"),
 		UI.Button("Reset stats", "reset_stats"),
+		UI.Button("Stop Anything", "stop_anything"),
 	}, { Enabled = true }),
-
-UI.Folder("Credits", {
-		UI.Label"Script by chris12089",
-		UI.Label"Dashboard by rosegoldisntgay",
-		UI.Label"Thanks to everyone who donated!",
-		UI.Button("Copy Discord", "discord_copy"),
-	}, { Right = true, Enabled_D = true }),
 })
 end __DARKLUA_BUNDLE_MODULES.aV=function()local v=__DARKLUA_BUNDLE_MODULES.cache.aV if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.aV=v end return v.c end end do local function __modImpl()const UI = __DARKLUA_BUNDLE_MODULES.aF()
 const Field = __DARKLUA_BUNDLE_MODULES.i()const IsBeesmas = __DARKLUA_BUNDLE_MODULES.d()
@@ -21543,7 +21539,7 @@ __DARKLUA_BUNDLE_MODULES.a3(),
 __DARKLUA_BUNDLE_MODULES.a4() or nil,
 }
 end __DARKLUA_BUNDLE_MODULES.a5=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a5 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a5=v end return v.c end end do local function __modImpl()
-return "pidr.hook by maksos xyesos > eleshok sosi< danila darova kira salam artemi sosi v67 haha эййй"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
+return "pidr.hook by maksos xyesos > eleshok sosi< danila darova kira privet (artemi sosi) эййй"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
 const Utils = __DARKLUA_BUNDLE_MODULES.P()
 
 const BUTTON = Color3.fromRGB(44, 47, 61)
@@ -24824,6 +24820,7 @@ const function on_event(name: string, t: unknown): ...unknown
 	if name == "Spawn" then
 		const data = t :: TokenSpawnData__DARKLUA_TYPE_am		const dur, pos, id, icon = data.Dur, data.Pos, data.ID, data.Icon
 		const rainbow = data.Rainbow
+		const transparent = data.Transparent == true
 
 if not dur or not pos or not id or not icon then
 			return original(name, data)
@@ -24893,6 +24890,7 @@ TokensIdMap[id] = {
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
 				Name = token_name,
+				Transparent = transparent,
 			}
 		end
 
@@ -25194,6 +25192,40 @@ end
 
 Config.OnChange("autofarm", autofarm)
 autofarm(StateConfig.autofarm)
+
+Config.OnChange("stop_anything", function()
+	for _, name in {
+		"autofarm",
+		"force_loot",
+		"noclip",
+		"tpwalk",
+		"face_balloons",
+		"face_gballoons",
+		"face_bubbles",
+		"face_gbubbles",
+		"face_blooms",
+		"face_center",
+		"face_fires",
+	} do
+		if StateConfig[name] ~= false then
+			Config.Set(name, false)
+		end
+	end
+
+	Context.Cancelled = true
+	Context.Cancelled2 = true
+	Tasks.Cancel("face")
+
+	const humanoid = State.Humanoid
+	if humanoid then
+		humanoid:Move(Vector3.zero, false)
+	end
+
+	const root = State.Root
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end)
 
 return true
 end __DARKLUA_BUNDLE_MODULES.by=function()local v=__DARKLUA_BUNDLE_MODULES.cache.by if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.by=v end return v.c end end do local function __modImpl()
@@ -29400,6 +29432,14 @@ const TokensIdMap = Items.TokensIdMap
 const Services = __DARKLUA_BUNDLE_MODULES.a()
 const RunService = Services.RunService
 
+local collectible_animator: any = nil
+pcall(function()
+	const animator = require(Services.ReplicatedStorage.CollectiblesAnimator)
+	if type(animator) == "table" and type(animator.Update) == "function" then
+		collectible_animator = animator
+	end
+end)
+
 const FlyTo = __DARKLUA_BUNDLE_MODULES.C().FlyTo
 const Pathfind = __DARKLUA_BUNDLE_MODULES.ao().Pathfind
 
@@ -29408,6 +29448,32 @@ const IGNORE_TIME = 5
 const BUCKETS = { "Token", "PriorityToken", "TreatToken", "TokenLink", "BuffToken" }
 
 const ignored: { [any]: number } = {}
+
+const function is_token_transparent(id: any, token_info: any): boolean
+	if token_info and token_info.Transparent == true then
+		return true
+	end
+
+	const animator = collectible_animator
+	if animator then
+		const ok, visuals = pcall(debug.getupvalue, animator.Update, 1)
+		if not ok or type(visuals) ~= "table" then
+			return false
+		end
+		const visual = visuals[id]
+		if type(visual) == "table" then
+			if visual.Transparent == true then
+				return true
+			end
+			const body = visual.Body
+			if body and body.Parent and body.Transparency > 0.9 then
+				return true
+			end
+		end
+	end
+
+	return false
+end
 
 const function is_selected(name: string?): boolean
 	const selected = Config.State.force_loot_tokens
@@ -29484,6 +29550,10 @@ const function find_target(start_pos: Vector3)
 				end
 
 				const token_info = TokensIdMap[id]
+				if is_token_transparent(id, token_info) then
+					continue
+				end
+
 				const name = if token_info and token_info.Name then token_info.Name else fallback_name
 				if not is_selected(name) then
 					continue
