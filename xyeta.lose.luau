@@ -14,6 +14,17 @@ type StateConfig__DARKLUA_TYPE_e = {
 	dev_draw_paths: boolean,
 	field: string,
 	autofarm: boolean,
+	move_method: "Walk" | "Fly",
+	fly_speed: number,
+	noclip: boolean,
+	tpwalk: boolean,
+	tpwalk_speed: number,
+	tpwalk_stack: number,
+	force_loot: boolean,
+	force_loot_method: "Walk" | "Fly",
+	force_loot_fly_speed: number,
+	force_loot_tokens: { [string]: boolean? },
+	force_loot_fields: { [string]: boolean? },
 	face_balloons: boolean,
 	face_gballoons: boolean,
 	face_bubbles: boolean,
@@ -1127,6 +1138,7 @@ type Token__DARKLUA_TYPE_ap = {
 	read End: number,
 	read Bucket1: TokenBucket__DARKLUA_TYPE_aq,
 	read Bucket2: TokenBucket__DARKLUA_TYPE_aq?,
+	read Name: string?,
 }
 
 type TokenBucket__DARKLUA_TYPE_aq = { [number]: Vector3? } | { [number]: BuffToken__DARKLUA_TYPE_ao? }
@@ -3317,6 +3329,7 @@ type Token__DARKLUA_TYPE_cV = {
 	read End: number,
 	read Bucket1: TokenBucket__DARKLUA_TYPE_cW,
 	read Bucket2: TokenBucket__DARKLUA_TYPE_cW?,
+	read Name: string?,
 }
 
 type TokenBucket__DARKLUA_TYPE_cW = { [number]: Vector3? } | { [number]: BuffToken__DARKLUA_TYPE_cU? }
@@ -5413,6 +5426,8 @@ return {
 end __DARKLUA_BUNDLE_MODULES.B=function()local v=__DARKLUA_BUNDLE_MODULES.cache.B if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.B=v end return v.c end end do local function __modImpl()
 const State = __DARKLUA_BUNDLE_MODULES.f()
 const Context = State.Context
+const Config = __DARKLUA_BUNDLE_MODULES.h()
+const Tasks = __DARKLUA_BUNDLE_MODULES.B()
 
 const Services = __DARKLUA_BUNDLE_MODULES.a()
 const UserInputService = Services.UserInputService
@@ -5482,6 +5497,49 @@ humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
 return false
 end
 
+const function FlyTo(
+	humanoid: Humanoid,
+	root: BasePart,
+	target: Vector3,
+	radius: number,
+	farm_path: boolean?,
+	speed_override: number?
+): boolean
+	const limit = radius * radius
+	const speed = math.max(1, tonumber(speed_override) or tonumber(Config.State.fly_speed) or 120)
+	const target_x, target_z = target.X, target.Z
+	const target_y = target.Y + 3
+
+humanoid:Move(Vector3.zero, false)
+	local dt = 1 / 60
+
+while not Stopped(humanoid) and not (farm_path and Context.Cancelled2) do
+		const pos = root.Position
+		const dx, dy, dz = target_x - pos.X, target_y - pos.Y, target_z - pos.Z
+		const distance_sq = dx * dx + dy * dy + dz * dz
+
+if distance_sq < limit then
+			root.AssemblyLinearVelocity = Vector3.zero
+			return true
+		end
+
+const distance = math.sqrt(distance_sq)
+		const step = math.min(distance, speed * dt)
+		const ratio = step / distance
+		const next_pos = Vector3.new(pos.X + dx * ratio, pos.Y + dy * ratio, pos.Z + dz * ratio)
+
+root.CFrame = CFrame.new(next_pos) * root.CFrame.Rotation
+		root.AssemblyLinearVelocity = Vector3.zero
+
+dt = PreRender:Wait()
+		if type(dt) ~= "number" or dt <= 0 or dt > 0.25 then
+			dt = 1 / 60
+		end
+	end
+
+return false
+end
+
 const function WalkTo(
 	humanoid: Humanoid,
 	root: BasePart,
@@ -5537,6 +5595,109 @@ pos = root.Position
 return false
 end
 
+const noclip_parts: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" })
+local noclip_active = false
+
+const function NoclipStep()
+	const character = State.Character
+	if not character then return end
+
+for _, descendant in character:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			if noclip_parts[descendant] == nil then
+				noclip_parts[descendant] = descendant.CanCollide
+			end
+
+if descendant.CanCollide then
+				descendant.CanCollide = false
+			end
+		end
+	end
+end
+
+const function RestoreNoclip()
+	for part, can_collide in noclip_parts do
+		if part.Parent then
+			pcall(function()
+				part.CanCollide = can_collide
+			end)
+		end
+	end
+
+table.clear(noclip_parts)
+end
+
+const function NoclipLoop()
+	while noclip_active do
+		NoclipStep()
+		PreRender:Wait()
+	end
+end
+
+const function SetNoclip(enabled: boolean)
+	if enabled == noclip_active then
+		if enabled then NoclipStep() end
+		return
+	end
+
+noclip_active = enabled
+
+if enabled then
+		NoclipStep()
+		Tasks.Add("noclip", NoclipLoop)
+	else
+		Tasks.Cancel("noclip")
+		RestoreNoclip()
+	end
+end
+
+Config.OnChange("noclip", SetNoclip)
+SetNoclip(Config.State.noclip == true)
+
+local tpwalk_connection: RBXScriptConnection? = nil
+
+const function StopTpWalk()
+	if tpwalk_connection then
+		tpwalk_connection:Disconnect()
+		tpwalk_connection = nil
+	end
+end
+
+const function TpWalkStep(delta: number)
+	if Config.State.tpwalk ~= true then
+		return
+	end
+
+	const character = State.Character
+	const humanoid = State.Humanoid
+
+	if not character or not humanoid or humanoid.Health == 0 then
+		return
+	end
+
+	const direction = humanoid.MoveDirection
+	if direction.Magnitude > 0 then
+		const speed = tonumber(Config.State.tpwalk_speed) or 1
+		const stack = tonumber(Config.State.tpwalk_stack) or 0
+		character:TranslateBy(direction * (speed + stack) * delta * 10)
+	end
+end
+
+const function SetTpWalk(enabled: boolean?)
+	if enabled then
+		if not tpwalk_connection then
+			tpwalk_connection = Heartbeat:Connect(TpWalkStep)
+		end
+	else
+		StopTpWalk()
+	end
+end
+
+Config.OnChange("tpwalk", function(value)
+	SetTpWalk(value == true)
+end)
+SetTpWalk(Config.State.tpwalk == true)
+
 return {
 	InAir = InAir,
 	HorizontalDistanceSquared = HorizontalDistanceSquared,
@@ -5546,6 +5707,7 @@ return {
 
 MoveTowardFor = MoveTowardFor,
 	WalkTo = WalkTo,
+	FlyTo = FlyTo,
 }
 end __DARKLUA_BUNDLE_MODULES.C=function()local v=__DARKLUA_BUNDLE_MODULES.cache.C if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.C=v end return v.c end end do local function __modImpl()
 const State = __DARKLUA_BUNDLE_MODULES.f()
@@ -16416,6 +16578,7 @@ const Stopped = Walk.Stopped
 const InAir = Walk.InAir
 const Jump = Walk.Jump
 const WalkTo = Walk.WalkTo
+const FlyTo = Walk.FlyTo
 
 const Services = __DARKLUA_BUNDLE_MODULES.a()
 const WaitWhile = Services.WaitWhile
@@ -16465,10 +16628,14 @@ const cannon_links = if cannon and not custom_connections then CannonLinks else 
 	return Search(waypoints, connections, from, to, start, destination, cannon_links, blocked)
 end
 
-const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path__DARKLUA_TYPE_dj?): boolean
+const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path__DARKLUA_TYPE_dj?, method: "Walk" | "Fly"?, fly_speed: number?, farm_path: boolean?): boolean
 	const character = State.Character
 	const humanoid = State.Humanoid
 	const root = State.Root
+
+	if (method or StateConfig.move_method) == "Fly" then
+		return FlyTo(humanoid, root, waypoint, 4, farm_path, fly_speed)
+	end
 
 Walk.WaitUntilLanded(character, humanoid)
 	if Stopped(humanoid) then return false end
@@ -16495,6 +16662,11 @@ const overlay = if draw_route then draw_route.Draw(root.Position, path) else nil
 	local success = true
 
 for i, point in path do
+		if farm_path and State.Context.Cancelled2 then
+			success = false
+			break
+		end
+
 		if Stopped(humanoid) then
 			success = false
 			break
@@ -16535,7 +16707,7 @@ if distance > 16 or math.abs(start_y - target.Y) > 2 then
 			end
 
 const next_point = path[i + 1]
-			if not WalkTo(humanoid, root, target, 4, false, next_point and next_point.Position, start_y) then
+			if not WalkTo(humanoid, root, target, 4, false, next_point and next_point.Position, start_y, farm_path) then
 				success = false
 				break
 			end
@@ -16773,7 +16945,7 @@ return true
 			end
 		end
 
-walking = true
+	walking = true
 		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
 		const dt = RunService.PreRender:Wait()
 
@@ -19925,6 +20097,7 @@ return {
 Changelogs = __DARKLUA_BUNDLE_MODULES.aw(),
 
 DupedTokens = __DARKLUA_BUNDLE_MODULES.aB(),
+	ForceLoot = __DARKLUA_BUNDLE_MODULES.ck().Modal,
 	MemoryMatch = __DARKLUA_BUNDLE_MODULES.aD(),
 	Materials = __DARKLUA_BUNDLE_MODULES.aI(),
 	Stickers = __DARKLUA_BUNDLE_MODULES.aK(),
@@ -19968,6 +20141,10 @@ OnChange("smiley_open", function()
 
 OnChange("memorymatch_bl_open", function()
 		Modals.MemoryMatch(library)
+	end)
+
+OnChange("force_loot_tokens_open", function()
+		Modals.ForceLoot(library)
 	end)
 
 OnChange("materials_open", function()
@@ -20030,6 +20207,10 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				Values = Field.List,
 			}),
 			UI.Switch("Autofarm", "autofarm", false),
+			UI.Dropdown("Movement Method", "move_method", { "Walk", "Fly" }, "Walk"),
+			UI.Slider("Fly Speed (Studs/s)", "fly_speed", 10, 1000, 120, {
+				ShowIf = { Id = "move_method", Value = "Fly" },
+			}),
 		}, { Enabled = true }),
 
 UI.Folder("Face Settings", {
@@ -21182,6 +21363,10 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	UI.Folder("Movement", {
 		UI.Switch("Use Red Cannon", "cannon", false),
 		UI.Switch("Use Jump Shortcuts", "jump_shortcuts", false),
+		UI.Switch("No Clip", "noclip", false),
+		UI.Switch("TP Walk", "tpwalk", false),
+		UI.Slider("TP Walk Speed", "tpwalk_speed", 0, 5, 1, { ShowIf = { Id = "tpwalk" } }),
+		UI.Slider("TP Walk Stack", "tpwalk_stack", 0, 5, 0, { ShowIf = { Id = "tpwalk" } }),
 	}, { Enabled = true }),
 
 UI.Folder("Settings", {
@@ -21303,6 +21488,12 @@ table.sort(names)
 	return names
 end
 
+const function force_loot_fields_list(): { string }
+	const names = waypoint_options("FlowerZones")
+	table.insert(names, 1, "None")
+	return names
+end
+
 return UI.Tab("Dev", "rbxassetid://10709807111", {
 	UI.Folder("Development", {
 		UI.Switch("Draw Pathfinding Routes", "dev_draw_paths", false),
@@ -21315,6 +21506,20 @@ UI.Space(),
 		UI.Button("Open Mesh Editor", "dev_open_mesh_editor"),
 		UI.Button("Open Remote Spy", "dev_open_remote_spy"),
 		UI.Button("Open Dex", "dev_open_dex"),
+	}, { Enabled = true }),
+	UI.Folder("Force Loot", {
+		UI.Switch("Force Loot", "force_loot", false),
+		UI.Dropdown("Force Loot Method", "force_loot_method", { "Walk", "Fly" }, "Walk"),
+		UI.Slider("Force Loot Fly Speed (Studs/s)", "force_loot_fly_speed", 10, 1000, 120, {
+			ShowIf = { Id = "force_loot_method", Value = "Fly" },
+		}),
+		UI.Button("Select Tokens To Loot", "force_loot_tokens_open"),
+		UI.Dropdown("Allowed Fields", "force_loot_fields", force_loot_fields_list(), nil, {
+			Field = true,
+			Multiple = true,
+			Blacklist = true,
+			Width = 250,
+		}),
 	}, { Enabled = true }),
 	UI.Folder("Waypoints", {
 		UI.Dropdown("Fields", "waypoint_fields", waypoint_options"FlowerZones", nil, { Clear = true }),
@@ -21338,7 +21543,7 @@ __DARKLUA_BUNDLE_MODULES.a3(),
 __DARKLUA_BUNDLE_MODULES.a4() or nil,
 }
 end __DARKLUA_BUNDLE_MODULES.a5=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a5 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a5=v end return v.c end end do local function __modImpl()
-return "pidr.hook by maksos xyesos > eleshok sosi< danila darova"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
+return "pidr.hook by maksos xyesos > eleshok sosi< danila darova kira salam artemi sosi v67 haha эййй"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
 const Utils = __DARKLUA_BUNDLE_MODULES.P()
 
 const BUTTON = Color3.fromRGB(44, 47, 61)
@@ -24593,6 +24798,7 @@ const TokensIdMap = Items.TokensIdMap
 
 const clock = os.clock
 const strmatch = string.match
+const ForceLootTokens = __DARKLUA_BUNDLE_MODULES.ck()
 
 const icon_id_cache: {
 	[string]: number | false,
@@ -24629,27 +24835,41 @@ const field = FindField(pos) or "None"
 if field_bucket then
 			local bucket1: TokenBucket__DARKLUA_TYPE_aq
 local bucket2: TokenBucket__DARKLUA_TYPE_aq?
+			local token_name: string? = nil
+			const icon_digits = strmatch(icon, "%d+")
+			const mapped_name = if icon_digits then ForceLootTokens.NamesByIcon[icon_digits] else nil
 
 if icon == "rbxassetid://1472135114" or icon == "rbxassetid://2028574353" then
 				const target_bucket = field_bucket.TreatToken
 				target_bucket[id] = pos
 				bucket1 = target_bucket
+				token_name = "Treat Token"
 			elseif icon == "rbxassetid://1629547638" then
 				const target_bucket = field_bucket.TokenLink
 				target_bucket[id] = pos
 				bucket1 = target_bucket
+				token_name = "Token Link"
 			else
 				const buff_name = buff_tokens[icon]
 				if buff_name then
 					const target_bucket = field_bucket.BuffToken
 					target_bucket[id] = { Pos = pos, Name = buff_name }
 					bucket1 = target_bucket
+					token_name = mapped_name or buff_name
 				else
 					local asset_id = icon_id_cache[icon]
 					if asset_id == nil then
 						const match = strmatch(icon, "%d+")
 						asset_id = if match then tonumber(match) else nil
 						icon_id_cache[icon] = asset_id
+					end
+
+					token_name = mapped_name
+					if not token_name and asset_id then
+						token_name = ForceLootTokens.NamesByIcon[tostring(asset_id)]
+					end
+					if not token_name then
+						token_name = "Token"
 					end
 
 if rainbow then
@@ -24672,6 +24892,7 @@ TokensIdMap[id] = {
 				End = clock() + dur,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
+				Name = token_name,
 			}
 		end
 
@@ -28982,9 +29203,476 @@ __DARKLUA_BUNDLE_MODULES.cf()
 __DARKLUA_BUNDLE_MODULES.cg()
 __DARKLUA_BUNDLE_MODULES.ch()
 __DARKLUA_BUNDLE_MODULES.ci()
+__DARKLUA_BUNDLE_MODULES.cl()
 
 return true
-end __DARKLUA_BUNDLE_MODULES.cj=function()local v=__DARKLUA_BUNDLE_MODULES.cache.cj if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.cj=v end return v.c end end end
+end __DARKLUA_BUNDLE_MODULES.cj=function()local v=__DARKLUA_BUNDLE_MODULES.cache.cj if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.cj=v end return v.c end end do local function __modImpl()
+const Config = __DARKLUA_BUNDLE_MODULES.h()
+const CreateModal = __DARKLUA_BUNDLE_MODULES.au()
+const CreateSwitch = __DARKLUA_BUNDLE_MODULES.az()
+const Services = __DARKLUA_BUNDLE_MODULES.a()
+const Remotes = __DARKLUA_BUNDLE_MODULES.d()
+const TokenIcons = __DARKLUA_BUNDLE_MODULES.aA()
+
+const GameTypes = Remotes.MemoryMatchGameTypes
+const StickerTypes = Remotes.StickerTypes
+const EggTypes = Services.ReplicatedStorage.EggTypes
+const req_ok, EggTypesModule = pcall(require, EggTypes)
+
+const function egg_display_name(type_name: string): string
+	if req_ok and type(EggTypesModule) == "table" and EggTypesModule.Get then
+		const ok, info = pcall(EggTypesModule.Get, type_name)
+
+		if ok and type(info) == "table" and type(info.DisplayName) == "string" then
+			return info.DisplayName
+		end
+	end
+
+	return type_name
+end
+
+const NamesByIcon: { [string]: string } = {}
+const TokenEntries: { { Name: string, Icon: string, Image: string? } } = {}
+const listed: { [string]: boolean } = {}
+
+const function add_icon(icon: string, name: string)
+	if not NamesByIcon[icon] then
+		NamesByIcon[icon] = name
+	end
+end
+
+const function add_entry(name: string, icon: string, image: string?)
+	if not listed[name] then
+		listed[name] = true
+		table.insert(TokenEntries, { Name = name, Icon = icon, Image = image })
+	end
+
+	add_icon(icon, name)
+end
+
+for _, token in TokenIcons do
+	add_entry(token.Name, token.Icon, nil)
+end
+
+add_entry("Treat Token", "1472135114", nil)
+add_icon("2028574353", "Treat Token")
+add_entry("Token Link", "1629547638", nil)
+add_entry("Dark Heat", "4097473201", nil)
+
+const game_order = { "Basic", "BadgeGuild", "Night", "35Zone", "Winter", "Ticket", "SunBear", "SpiritBear" }
+const game_names: { string } = {}
+for game_name in GameTypes do
+	table.insert(game_names, game_name)
+end
+table.sort(game_names, function(a, b)
+	const ai = table.find(game_order, a) or math.huge
+	const bi = table.find(game_order, b) or math.huge
+
+	if ai == bi then
+		return a < b
+	end
+
+	return ai < bi
+end)
+
+for _, game_name in game_names do
+	const data = GameTypes[game_name]
+	if type(data) ~= "table" or type(data.Pool) ~= "table" then
+		continue
+	end
+
+	for _, pool in data.Pool do
+		if not pool.Name or type(pool.Prize) ~= "table" or not pool.Prize.Type then
+			continue
+		end
+
+		const cat = pool.Prize.Category
+		const sticker_type = if cat == "Sticker" then StickerTypes[pool.Prize.Type :: any] else nil
+		const egg_decal = if cat == "Eggs" then EggTypes:FindFirstChild(pool.Prize.Type .. "Icon") else nil
+
+		const image = if sticker_type and sticker_type.Image
+			then sticker_type.Image
+			elseif egg_decal and egg_decal:IsA"Decal" then egg_decal.Texture
+			else nil
+
+		if image then
+			const icon = string.match(image, "%d+")
+
+			if icon and not NamesByIcon[icon] then
+				const display_name = if cat == "Eggs" then egg_display_name(pool.Prize.Type) else pool.Prize.Type
+				add_entry(display_name, icon, image)
+			end
+		end
+	end
+end
+
+if Config.Defaults.force_loot_tokens == nil then
+	Config.Defaults.force_loot_tokens = {}
+end
+
+if type(Config.State.force_loot_tokens) ~= "table" then
+	Config.State.force_loot_tokens = {}
+end
+
+local modal_instance: Frame?
+
+const function ForceLootModal(library: UI__DARKLUA_TYPE_x)
+	if modal_instance then
+		modal_instance:Destroy()
+		modal_instance = nil
+		return
+	end
+
+	const saved = Config.State.force_loot_tokens
+	const modal = CreateModal(library.Screen, library.Main, "Force Loot Tokens")
+	modal_instance = modal.Instance
+
+	const box = modal.Box
+	const search = box.TextBox
+
+	const switches: { [GuiObject]: string } = {}
+	const updates: { [string]: (ConfigValue__DARKLUA_TYPE_b) -> () } = {}
+
+	for _, token in TokenEntries do
+		const name = token.Name
+		const id = `force_loot_tokens_{name}`
+		const enabled = type(saved) == "table" and saved[name] == true
+
+		const switch = CreateSwitch(box, name, id, enabled, function(_id, value)
+			const current = Config.State.force_loot_tokens
+			const updated = if type(current) == "table" then table.clone(current) else {}
+			updated[name] = if value then true else nil
+			Config.Set("force_loot_tokens", updated)
+		end)
+
+		const icon = Instance.new"ImageLabel"
+		icon.BackgroundTransparency = 1
+		icon.Image = if token.Image then token.Image else "rbxassetid://" .. token.Icon
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Position = UDim2.fromOffset(25, 0)
+		icon.Size = UDim2.fromOffset(20, 20)
+		icon.Parent = switch
+
+		const label = switch.TextButton.TextLabel
+		label.Position = UDim2.fromOffset(50, 0)
+
+		updates[name] = Config.GetUpdateEvent(id)
+		switches[switch] = string.lower(name)
+	end
+
+	search:GetPropertyChangedSignal"Text":Connect(function()
+		const text = string.lower(search.Text)
+
+		for switch, name in switches do
+			switch.Visible = string.find(name, text, 1, true) ~= nil
+		end
+	end)
+
+	const unsubscribe = Config.Subscribe("force_loot_tokens", function(value)
+		if type(value) == "table" then
+			for name, update in updates do
+				update(value[name] == true)
+			end
+		end
+	end)
+
+	modal.Instance.Destroying:Once(function()
+		modal_instance = nil
+		unsubscribe()
+	end)
+end
+
+return {
+	NamesByIcon = NamesByIcon,
+	TokenEntries = TokenEntries,
+	Modal = ForceLootModal,
+}
+end __DARKLUA_BUNDLE_MODULES.ck=function()local v=__DARKLUA_BUNDLE_MODULES.cache.ck if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.ck=v end return v.c end end do local function __modImpl()
+const Manager = __DARKLUA_BUNDLE_MODULES.g()
+const State = __DARKLUA_BUNDLE_MODULES.f()
+const Config = __DARKLUA_BUNDLE_MODULES.h()
+const StateConfig = Config.State
+
+const Items = __DARKLUA_BUNDLE_MODULES.v().Items
+const Fields = Items.Field
+const TokensIdMap = Items.TokensIdMap
+
+const Services = __DARKLUA_BUNDLE_MODULES.a()
+const RunService = Services.RunService
+
+const FlyTo = __DARKLUA_BUNDLE_MODULES.C().FlyTo
+const Pathfind = __DARKLUA_BUNDLE_MODULES.ao().Pathfind
+
+const WAIT_ON_TOKEN = 1.5
+const IGNORE_TIME = 5
+const BUCKETS = { "Token", "PriorityToken", "TreatToken", "TokenLink", "BuffToken" }
+
+const ignored: { [any]: number } = {}
+
+const function is_selected(name: string?): boolean
+	const selected = Config.State.force_loot_tokens
+	if type(selected) ~= "table" then
+		return false
+	end
+
+	if name and selected[name] == true then
+		return true
+	end
+
+	for _, value in selected do
+		if value == true then
+			return false
+		end
+	end
+
+	return true
+end
+
+const function field_allowed(field_name: string): boolean
+	const excluded = Config.State.force_loot_fields
+	return not (type(excluded) == "table" and excluded[field_name] == true)
+end
+
+const function find_target(start_pos: Vector3)
+	const now = os.clock()
+
+	for id, expiry in ignored do
+		if expiry <= now then
+			ignored[id] = nil
+		end
+	end
+
+	local best_id: any = nil
+	local best_pos: Vector3? = nil
+	local best_bucket: any = nil
+	local best_field: string? = nil
+	local best_distance: number? = nil
+
+	for field_name, field_bucket in Fields do
+		if not field_allowed(field_name) then
+			continue
+		end
+
+		for _, bucket_key in BUCKETS do
+			const bucket = field_bucket[bucket_key]
+			if not bucket then
+				continue
+			end
+
+			for id, data in bucket do
+				if ignored[id] then
+					continue
+				end
+
+				local pos: Vector3? = nil
+				local fallback_name: string? = nil
+
+				if bucket_key == "BuffToken" then
+					pos = data.Pos
+					fallback_name = data.Name
+				else
+					pos = data
+					if bucket_key == "TreatToken" then
+						fallback_name = "Treat Token"
+					elseif bucket_key == "TokenLink" then
+						fallback_name = "Token Link"
+					end
+				end
+
+				if not pos then
+					continue
+				end
+
+				const token_info = TokensIdMap[id]
+				const name = if token_info and token_info.Name then token_info.Name else fallback_name
+				if not is_selected(name) then
+					continue
+				end
+
+				if token_info and token_info.End and token_info.End <= now then
+					continue
+				end
+
+				const dx = pos.X - start_pos.X
+				const dy = pos.Y - start_pos.Y
+				const dz = pos.Z - start_pos.Z
+				const distance = dx * dx + dy * dy + dz * dz
+
+				if not best_distance or distance < best_distance then
+					best_id = id
+					best_pos = pos
+					best_bucket = bucket
+					best_field = field_name
+					best_distance = distance
+				end
+			end
+		end
+	end
+
+	return best_id, best_pos, best_bucket, best_field
+end
+
+const function token_gone(id: any, bucket: any): boolean
+	const token_info = TokensIdMap[id]
+	return token_info == nil or bucket[id] == nil or token_info.End <= os.clock()
+end
+
+const function wait_for_token(context, id: any, bucket: any): boolean
+	const finish = os.clock() + WAIT_ON_TOKEN
+
+	while true do
+		if context.Cancelled or context.Cancelled2 or StateConfig.force_loot ~= true then
+			return false
+		end
+
+		if token_gone(id, bucket) then
+			return true
+		end
+
+		if os.clock() >= finish then
+			return true
+		end
+
+		const humanoid = State.Humanoid
+		if humanoid then
+			humanoid:Move(Vector3.zero, false)
+		end
+
+		RunService.Heartbeat:Wait()
+	end
+end
+
+const function walk_to_token(context, humanoid: Humanoid, root: BasePart, pos: Vector3, id: any, bucket: any): boolean
+	const start = os.clock()
+	local last = root.Position
+	local stuck = 0
+
+	while os.clock() - start < 20 do
+		if context.Cancelled or context.Cancelled2 or StateConfig.force_loot ~= true then
+			return false
+		end
+
+		if token_gone(id, bucket) then
+			humanoid:Move(Vector3.zero, false)
+			return true
+		end
+
+		const current = root.Position
+		const dx, dy, dz = pos.X - current.X, pos.Y - current.Y, pos.Z - current.Z
+
+		if dx * dx + dy * dy + dz * dz < 20.25 then
+			humanoid:Move(Vector3.zero, false)
+			return true
+		end
+
+		if dx * dx + dz * dz > 0.01 then
+			humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		else
+			humanoid:Move(Vector3.zero, false)
+		end
+
+		const dt = RunService.Heartbeat:Wait()
+
+		if (root.Position - last).Magnitude < 0.05 then
+			stuck += dt or 1 / 60
+			if stuck > 0.75 then
+				humanoid:Move(Vector3.zero, false)
+				return false
+			end
+		else
+			last = root.Position
+			stuck = 0
+		end
+	end
+
+	humanoid:Move(Vector3.zero, false)
+	return false
+end
+
+const function handle_target(context, id: any, pos: Vector3, bucket: any, field_name: string?): boolean
+	const root = State.Root
+	const character = State.Character
+	const humanoid = State.Humanoid
+
+	if not root or not character or not humanoid or humanoid.Health == 0 then
+		return true
+	end
+
+	ignored[id] = os.clock() + WAIT_ON_TOKEN + 10
+
+	local reached = false
+
+	if StateConfig.force_loot_method == "Fly" then
+		const speed = math.max(1, tonumber(StateConfig.force_loot_fly_speed) or 120)
+		const target = Vector3.new(pos.X, pos.Y - 3, pos.Z)
+		reached = FlyTo(humanoid, root, target, 3, true, speed)
+		if reached then
+			root.AssemblyLinearVelocity = Vector3.zero
+			humanoid:Move(Vector3.zero, false)
+		end
+	else
+		if token_gone(id, bucket) then
+			return true
+		end
+
+		if Pathfind(pos, field_name, nil, "Walk", nil, true) then
+			reached = walk_to_token(context, humanoid, root, pos, id, bucket)
+		end
+	end
+
+	if context.Cancelled or context.Cancelled2 or StateConfig.force_loot ~= true then
+		ignored[id] = os.clock() + IGNORE_TIME
+		return false
+	end
+
+	if reached then
+		wait_for_token(context, id, bucket)
+	end
+
+	ignored[id] = os.clock() + IGNORE_TIME
+	return StateConfig.force_loot == true and not context.Cancelled and not context.Cancelled2
+end
+
+Manager.Add("force_loot", function(context)
+	if StateConfig.force_loot ~= true then
+		return true
+	end
+
+	local handled = false
+
+	while StateConfig.force_loot == true do
+		if context.Cancelled or context.Cancelled2 then
+			return false
+		end
+
+		const root = State.Root
+		const humanoid = State.Humanoid
+
+		if not root or not humanoid or humanoid.Health == 0 then
+			return true
+		end
+
+		const id, pos, bucket, field_name = find_target(root.Position)
+		if not id or not pos or not bucket then
+			return not handled
+		end
+
+		handled = true
+
+		if not handle_target(context, id, pos, bucket, field_name) then
+			return false
+		end
+	end
+
+	return false
+end, true, nil, 11)
+
+Config.OnChange("force_loot", function(value)
+	Manager.EnabledTasks.force_loot = if value == true then true else nil
+end)
+
+Manager.EnabledTasks.force_loot = if StateConfig.force_loot == true then true else nil
+end __DARKLUA_BUNDLE_MODULES.cl=function()local v=__DARKLUA_BUNDLE_MODULES.cache.cl if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.cl=v end return v.c end end end
 
 while not game:IsLoaded() do
 	task.wait()
@@ -29023,6 +29711,12 @@ const Library = __DARKLUA_BUNDLE_MODULES.bm()(Title)
 Library:Load(ConfigSchema)
 LibraryConfigActions(Library)
 _G.loading = nil
+
+const startup_sound = Instance.new"Sound"
+startup_sound.SoundId = "rbxassetid://140334658989892"
+startup_sound.Volume = 0.5
+startup_sound.Parent = game:GetService("SoundService")
+startup_sound:Play()
 
 const ClaimHive = __DARKLUA_BUNDLE_MODULES.bn()
 ClaimHive()
