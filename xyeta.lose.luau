@@ -390,71 +390,6 @@ type StateConfig__DARKLUA_TYPE_e = {
 	condenser_nectars: { [string]: boolean? },
 	star_amulet: boolean,
 	star_amulet_double: boolean,
-	hive_gifted_basic: boolean,
-	hive_buy_eggs: boolean,
-	hive_eggs_amount: number,
-	hive_buy_rj: boolean,
-	hive_rj_amount: number,
-	hive_buy_all: boolean,
-	hive_rj: boolean,
-	hive_rj_stop_gifted: boolean,
-	hive_rj_bee_types: { [string]: boolean? },
-	hive_rj_rarity: { [string]: boolean? },
-	hive_mutations: boolean,
-	hive_neonberry: boolean,
-	hive_feed_type: "Bitterberry" | "Royal Jelly",
-	hive_feed_amount: number,
-	hive_mutations_bee_types: { [string]: boolean? },
-	hive_lvl_up: boolean,
-	hive_buy_treats: boolean,
-	hive_lvl_up_buy_all: boolean,
-	hive_target_lvl: number,
-	rbc_enabled: boolean,
-	rbc_preset: "Blue" | "Red" | "White",
-	rbc_buy_drives: { [string]: boolean? },
-	rbc_quit_at_round: boolean,
-	rbc_disable_at_round: boolean,
-	rbc_disable_at_round_min: number,
-	rbc_buy_pass: boolean,
-	rbc_pass_cooldown: number,
-	rbc_precise: boolean,
-	rbc_precise_min: number,
-	rbc_reroll_bees: boolean,
-	rbc_reroll_bees_max: number,
-	rbc_gold_cog: boolean,
-	rbc_gold_cog_max: number,
-	rbc_materials: boolean,
-	rbc_boosters: boolean,
-	rbc_booster_srbc: boolean,
-	rbc_boosters_round: number,
-	rbc_stacker: boolean,
-	rbc_stacker_rbc: boolean,
-	rbc_stacker_round: number,
-	rbc_best_blue_field: string,
-	rbc_best_red_field: string,
-	rbc_best_white_field: string,
-	rbc_goo_method: "Passive" | "Gumdrops",
-	rbc_homepage: boolean,
-	rbc_homepage_min: number,
-	rbc_highest_cog: boolean,
-	rbc_cog_convert: boolean,
-	rbc_cog_max_round: number,
-	rbc_reroll_quests: boolean,
-	rbc_reroll_quests_min: number,
-	rbc_cog_upgrades: boolean,
-	rbc_reroll_upgrades: boolean,
-	rbc_reroll_upgrades_max: number,
-	rbc_upgrades: boolean,
-	rbc_mask: boolean,
-	rbc_mask_min_round: number,
-	rbc_blue_mask: "Diamond Mask" | "Bubble Mask" | "Demon Mask" | "Fire Mask" | "Gummy Mask" | "Honey Mask",
-	rbc_red_mask: "Diamond Mask" | "Bubble Mask" | "Demon Mask" | "Fire Mask" | "Gummy Mask" | "Honey Mask",
-	rbc_white_mask: "Diamond Mask" | "Bubble Mask" | "Demon Mask" | "Fire Mask" | "Gummy Mask" | "Honey Mask",
-	rbc_tool: boolean,
-	rbc_tool_min_round: number,
-	rbc_blue_tool: "Dark Scythe" | "Gummyballer" | "Tide Popper" | "Petal Wand",
-	rbc_red_tool: "Dark Scythe" | "Gummyballer" | "Tide Popper" | "Petal Wand",
-	rbc_white_tool: "Dark Scythe" | "Gummyballer" | "Tide Popper" | "Petal Wand",
 	amulet_cog: boolean,
 	amulet_cog_old: boolean,
 	webhook: boolean,
@@ -4499,7 +4434,7 @@ const SKIP_COLOR_GROUP: { read [string]: boolean? } = {
 }
 
 const BEE_ZONES = {
-	{ req = 0, fields = { "Blue Flower Field", "Clover Field", "Dandelion Field", "Sunflower Field", "Mushroom Field" } },
+	{ req = 0, fields = { "Hub Field", "Blue Flower Field", "Clover Field", "Dandelion Field", "Sunflower Field", "Mushroom Field" } },
 	{ req = 5, fields = { "Bamboo Field", "Spider Field", "Strawberry Field" } },
 	{ req = 10, fields = { "Pineapple Patch", "Stump Field" } },
 	{ req = 15, fields = { "Pine Tree Forest", "Rose Field", "Cactus Field", "Pumpkin Patch" } },
@@ -6101,7 +6036,7 @@ const function on_spawn(data: BloomSpawnData__DARKLUA_TYPE_D, ...: unknown): ...
 
 if farm or StateConfig.face_blooms then
 		Blooms[data.ID] = {
-			Position = data.Position,
+			Position = data.Pos,
 		}
 
 if farm then
@@ -21128,46 +21063,6 @@ UI.Label("Available Rolls: 0?", "star_amulet_rolls"),
 		UI.Button("Refresh Available Rolls", "star_amulet_refresh"),
 	}, { Right = true }),
 
-UI.Folder("Hive", {
-		UI.Button("Select Position (Bee)", "hive_bee_open"),
-		UI.Switch("Auto Gifted Basic Bee", "hive_gifted_basic", false, { Bee = true }),
-		UI.Switch("Purchase Basic Eggs", "hive_buy_eggs", true),
-		UI.Slider("Amount To Purchase (Eggs)", "hive_eggs_amount", 5, 100, 10, { Step = 5 }),
-		UI.Switch("Purchase Royal Jelly", "hive_buy_rj", true),
-		UI.Slider("Amount To Purchase (RJ)", "hive_rj_amount", 10, 100, 100, { Step = 10 }),
-		UI.Switch("Buy All At Once", "hive_buy_all", false),
-
-UI.Label"Warning: Buying all at once using custom amounts that are not possible in the game (basic eggs >1) could be detected, use at your own risk",
-		UI.Space(10),
-
-UI.Switch("Auto Royal Jelly", "hive_rj", false, { Bee = true }),
-		UI.Switch("Stop On Any Gifted", "hive_rj_stop_gifted", false),
-		UI.Dropdown("Bee Types (RJ)", "hive_rj_bee_types", nil, nil, { Multiple = true }),
-		UI.Dropdown("Stop On Bee Rarity", "hive_rj_rarity", {
-			"Any Common",
-			"Any Rare",
-			"Any Epic",
-			"Any Legendary",
-			"Any Mythic",
-		}, nil, { Multiple = true }),
-		UI.Space(10),
-
-UI.Switch("Auto Mutations", "hive_mutations", false, { Bee = true }),
-		UI.Switch("Use Neonberry", "hive_neonberry", true),
-		UI.Dropdown("Feed Type", "hive_feed_type", { "Bitterberry", "Royal Jelly" }, "Bitterberry"),
-		UI.Slider("Feed Amount", "hive_feed_amount", 1, 200, 50),
-		UI.Dropdown("Bee Types", "hive_mutations_bee_types", nil, nil, { Multiple = true }),
-		UI.Button("Configure Mutations", "hive_mutations_open"),
-		UI.Space(10),
-
-UI.Switch("Auto Level Up Hive", "hive_lvl_up", false),
-		UI.Switch("Auto Buy Treats", "hive_buy_treats", false),
-		UI.Switch("Buy All At Once (Level)", "hive_lvl_up_buy_all", false),
-		UI.Slider("Target Level", "hive_target_lvl", 2, 25, 10),
-
-UI.Label("Honey Needed: 0?", "hive_honey_needed"),
-		UI.Button("Refresh Honey", "hive_refresh_honey"),
-	}, { Right = true }),
 })
 end __DARKLUA_BUNDLE_MODULES.a_=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a_ if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a_=v end return v.c end end do local function __modImpl()
 const UI = __DARKLUA_BUNDLE_MODULES.aF()
@@ -21532,14 +21427,13 @@ __DARKLUA_BUNDLE_MODULES.aX(),
 __DARKLUA_BUNDLE_MODULES.aY(),
 __DARKLUA_BUNDLE_MODULES.aZ(),
 __DARKLUA_BUNDLE_MODULES.a_(),
-__DARKLUA_BUNDLE_MODULES.a0(),
 __DARKLUA_BUNDLE_MODULES.a1(),
 __DARKLUA_BUNDLE_MODULES.a2(),
 __DARKLUA_BUNDLE_MODULES.a3(),
 __DARKLUA_BUNDLE_MODULES.a4() or nil,
 }
 end __DARKLUA_BUNDLE_MODULES.a5=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a5 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a5=v end return v.c end end do local function __modImpl()
-return "pidr.hook by maksos xyesos > eleshok sosi< danila darova kira privet (artemi sosi) эййй"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
+return "pidr.hook by maksos xyesos > eleshok sosi< danila darova"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
 const Utils = __DARKLUA_BUNDLE_MODULES.P()
 
 const BUTTON = Color3.fromRGB(44, 47, 61)
@@ -24894,7 +24788,7 @@ TokensIdMap[id] = {
 			}
 		end
 
-if not StateConfig.hide_tokens or StateConfig.hide_honey_tokens and icon ~= "rbxassetid://1472135114" then
+if not StateConfig.hide_tokens or (icon == "rbxassetid://1472135114" or icon == "rbxassetid://2028574353") and not StateConfig.hide_honey_tokens then
 			return original(name, data)
 		end
 	elseif name == "Collect" then
@@ -27700,7 +27594,7 @@ if not all_conditions_met then
 				all_conditions_met = false
 				break
 			elseif value == "inspire" or value == "focus" or value == "red" or value == "blue" then
-				const min = Config.Values[`{value}_min`]
+				const min = Config.Values[`smiley_{value}_min`]
 				if type(min) ~= "number" then
 					continue
 				end
@@ -29793,3 +29687,2217 @@ ClaimHive()
 __DARKLUA_BUNDLE_MODULES.bv()
 __DARKLUA_BUNDLE_MODULES.cj()
 __DARKLUA_BUNDLE_MODULES.bA().Start()
+
+
+do
+	local QServices = __DARKLUA_BUNDLE_MODULES.a()
+	local QState = __DARKLUA_BUNDLE_MODULES.f()
+	local QManager = __DARKLUA_BUNDLE_MODULES.g()
+	local QConfig = __DARKLUA_BUNDLE_MODULES.h()
+	local QStateConfig = QConfig.State
+	local QRemotes = __DARKLUA_BUNDLE_MODULES.d()
+	local QSecure = __DARKLUA_BUNDLE_MODULES.c()
+	local QTasks = __DARKLUA_BUNDLE_MODULES.B()
+	local QFields = __DARKLUA_BUNDLE_MODULES.i()
+	local QQuests = __DARKLUA_BUNDLE_MODULES.w()
+	local QUseToy = __DARKLUA_BUNDLE_MODULES.ac()
+	local QPathfind = __DARKLUA_BUNDLE_MODULES.ao().Pathfind
+	local QMove = __DARKLUA_BUNDLE_MODULES.ap().Move
+	local QPlayer = QServices.LocalPlayer
+	local QReplicatedStorage = QServices.ReplicatedStorage
+
+	local function get_place_type()
+		local ok, info = pcall(require, QServices.ReplicatedFirst:FindFirstChild("PlaceInfo"))
+		if ok and type(info) == "table" then
+			return info.PlaceType
+		end
+		return nil
+	end
+	local QPlaceType = get_place_type()
+
+	-- ===================== TOYS =====================
+	local SAFE_TOYS = {
+		"Honeystorm",
+		"Wealth Clock",
+		"Sprout Summoner",
+		"Mythic Meteor Shower",
+		"Honeyday Candles",
+		"Honey Wreath",
+		"Honey Bee Wreath",
+		"Gingerbread House",
+		"Beesmas Feast",
+		"Onett's Lid Art",
+		"Samovar",
+		"Stockings",
+		"Snow Machine",
+		"Festive Nymphs",
+		"Nectar Pot",
+		"Nectar Condenser",
+		"Beesmas Tree",
+		"Beesmas Lights Switch",
+		"Gummy Beacon",
+		"Field Booster",
+		"Red Field Booster",
+		"Blue Field Booster",
+		"Blueberry Dispenser",
+		"Honey Dispenser",
+		"Strawberry Dispenser",
+		"Treat Dispenser",
+		"Coconut Dispenser",
+		"Free Ant Pass Dispenser",
+		"Free Robo Pass Dispenser",
+		"Free Royal Jelly Dispenser",
+		"Royal Jelly Dispenser",
+		"Glue Dispenser",
+		"Instant Converter",
+		"Instant Converter B",
+		"Instant Converter C",
+		"Memory Match",
+		"Mega Memory Match",
+		"Night Memory Match",
+		"Extreme Memory Match",
+		"Winter Memory Match",
+	}
+
+	local SPECIFIC_TOYS = {
+		{ "honeystorm", "Honeystorm" },
+		{ "wealth_clock", "Wealth Clock" },
+		{ "sprout_summoner", "Sprout Summoner" },
+		{ "meteor", "Mythic Meteor Shower" },
+		{ "beesmas_feast", "Beesmas Feast" },
+		{ "candles", "Honeyday Candles" },
+		{ "gingerbread_house", "Gingerbread House" },
+		{ "onett_lid_art", "Onett's Lid Art" },
+		{ "samovar", "Samovar" },
+		{ "stockings", "Stockings" },
+		{ "snow_machine", "Snow Machine" },
+		{ "gummy_beacon", "Gummy Beacon" },
+		{ "gummy_beacon_activate", "Gummy Beacon" },
+		{ "condenser", "Nectar Condenser" },
+		{ "dispenser_blueberry", "Blueberry Dispenser" },
+		{ "dispenser_honey", "Honey Dispenser" },
+		{ "dispenser_strawberry", "Strawberry Dispenser" },
+		{ "dispenser_treat", "Treat Dispenser" },
+		{ "dispenser_coconut", "Coconut Dispenser" },
+		{ "dispenser_antpass", "Free Ant Pass Dispenser" },
+		{ "dispenser_robopass", "Free Robo Pass Dispenser" },
+		{ "dispenser_royaljelly", "Free Royal Jelly Dispenser" },
+		{ "dispenser_glue", "Glue Dispenser" },
+		{ "memorymatch_basic", "Memory Match" },
+		{ "memorymatch_mega", "Mega Memory Match" },
+		{ "memorymatch_night", "Night Memory Match" },
+		{ "memorymatch_extreme", "Extreme Memory Match" },
+		{ "memorymatch_winter", "Winter Memory Match" },
+		{ "star_amulet", "Supreme Star Amulet Generator" },
+		{ "star_amulet", "Diamond Star Amulet Generator" },
+		{ "star_amulet", "Gold Star Amulet Generator" },
+		{ "star_amulet", "Silver Star Amulet Generator" },
+		{ "star_amulet", "Bronze Star Amulet Generator" },
+	}
+	local BOOSTER_TOYS = {
+		"Field Booster",
+		"Blue Field Booster",
+		"Red Field Booster",
+	}
+
+	local last_toys_scan = 0
+	local failed_until: { [string]: number } = {}
+
+	local function toy_available(name: string)
+		local toy = workspace.Toys:FindFirstChild(name)
+		if not toy then return nil end
+
+		local platform = toy:FindFirstChild("Platform")
+		if not platform or not platform:IsA("BasePart") then return nil end
+
+		local busy = toy:FindFirstChild("Busy")
+		if busy and busy:IsA("BoolValue") and busy.Value then return nil end
+
+		local place = toy:FindFirstChild("PlaceType")
+		if place and QPlaceType and place:IsA("StringValue") and place.Value ~= QPlaceType then
+			return nil
+		end
+
+		local ok, _, color = pcall(QRemotes.Button, "Toys", true, QPlayer, toy)
+		if not ok or color == "Red" then return nil end
+		return toy
+	end
+
+	local function field_allowed(blacklist_name: string?): boolean
+		local field = QState.FieldName
+		if not field then return true end
+		if blacklist_name then
+			local bl = QStateConfig[blacklist_name]
+			if type(bl) == "table" and bl[field] then
+				return false
+			end
+		end
+		return true
+	end
+
+	local function collect_toys(): { string }
+		local list = {}
+		local seen = {}
+		local function add(name: string?)
+			if name and not seen[name] then
+				seen[name] = true
+				table.insert(list, name)
+			end
+		end
+
+		if QStateConfig.toys_enabled then
+			for _, name in SAFE_TOYS do
+				add(name)
+			end
+		end
+
+		for _, entry in SPECIFIC_TOYS do
+			if QStateConfig[entry[1]] then
+				add(entry[2])
+			end
+		end
+
+		if QStateConfig.boosters_enabled then
+			local allowed = QStateConfig.boosters_allowed
+			for _, name in BOOSTER_TOYS do
+				if type(allowed) == "table" and allowed[name] then
+					add(name)
+				end
+			end
+		end
+
+		return list
+	end
+
+	local function use_toy(name: string, ignore_global: boolean?): boolean
+		if not ignore_global and not QStateConfig.toys_enabled then
+			return false
+		end
+
+		local now = os.clock()
+		local until_time = failed_until[name]
+		if until_time and now < until_time then return false end
+
+		local toy = toy_available(name)
+		if not toy then return false end
+
+		local platform = toy:FindFirstChild("Platform")
+		if not platform then return false end
+
+		if name == "Gummy Beacon" and not field_allowed("gummy_beacon_fields_bl") then
+			return false
+		end
+		if table.find(BOOSTER_TOYS, name) and not field_allowed("boosters_fields_bl") then
+			return false
+		end
+
+		local root = QState.Root
+		if root then
+			local delta = root.Position - platform.Position
+			if delta:Dot(delta) > 144 then
+				local ok, reached = pcall(QPathfind, platform.Position, name, nil, QStateConfig.move_method or "Walk")
+				if not ok or not reached then
+					failed_until[name] = now + 10
+					return false
+				end
+			end
+		end
+
+		local ok, result = pcall(QUseToy, name)
+		if not ok or not result then
+			failed_until[name] = now + 3
+			return false
+		end
+		failed_until[name] = now + 1
+		return true
+	end
+
+	QManager.Add("toys", function(context)
+		if not QStateConfig.toys_enabled then
+			return true
+		end
+
+		local now = os.clock()
+		if now - last_toys_scan < 0.35 then
+			return true
+		end
+		last_toys_scan = now
+
+		if QStateConfig.quest_toys or QStateConfig.quest_memory_match then
+			local ok, _ = pcall(QQuests.Refresh)
+			if ok then
+				for _, quest in QQuests.State.Priority do
+					if QStateConfig.quest_toys and quest.Type == "Toy" and quest.Toy then
+						if use_toy(quest.Toy) then
+							return true
+						end
+					elseif QStateConfig.quest_memory_match and quest.Type == "Match" then
+						if use_toy("Memory Match") or use_toy("Mega Memory Match") then
+							return true
+						end
+					end
+				end
+			end
+		end
+
+		for _, name in collect_toys() do
+			if context.Cancelled or context.Cancelled2 then
+				return false
+			end
+			if use_toy(name) then
+				return true
+			end
+		end
+
+		return true
+	end, true, { "Loot", "NoWait" })
+
+	QManager.EnabledTasks.toys = true
+
+	-- ===================== QUESTS =====================
+	local QDialog = QPlayer.PlayerGui.ScreenGui.NPC
+	local QOptions = QDialog.OptionFrame
+	local QMask = QPlayer.PlayerGui.Camera.Controllers.NPC
+
+	local last_claim_try: { [string]: number } = {}
+	local last_accept_try: { [string]: number } = {}
+	local forced_autofarm = false
+	local original_field: string? = nil
+	local quest_field: string? = nil
+	local next_quest_refresh = 0
+	local combat_config_enabled: () -> boolean
+	local rbc_need_farm_flag = false
+
+	local function click_connections(gui_object: GuiObject): boolean
+		local conns = getconnections(gui_object.MouseButton1Click)
+		local clicked = false
+		for _, conn in conns do
+			local fn = conn.Function
+			if fn then
+				QSecure(fn, QMask)
+				clicked = true
+			end
+		end
+		return clicked
+	end
+
+	local NEGATIVE_WORDS = { "cancel", "decline", "not now", "nevermind", "never mind", "goodbye", "leave", "no thanks", "no thank", "maybe later" }
+	local POSITIVE_WORDS = { "claim", "complete", "accept", "turn in", "turn-in", "here", "reward", "yes", "sure", "thanks", "thank", "ok", "continue", "give", "start", "spend", "begin" }
+
+	local function option_score(text: string): number
+		local lower = string.lower(text)
+		for _, word in NEGATIVE_WORDS do
+			if string.find(lower, word, 1, true) then
+				return -1
+			end
+		end
+		if lower == "no" then
+			return -1
+		end
+		local score = 0
+		for _, word in POSITIVE_WORDS do
+			if string.find(lower, word, 1, true) then
+				score += 1
+			end
+		end
+		return score
+	end
+
+	local function handle_dialog(max_seconds: number?)
+		local deadline = os.clock() + (max_seconds or 20)
+		local guard = 0
+		while QDialog.Visible and os.clock() < deadline and guard < 150 do
+			guard += 1
+			if QOptions.Visible then
+				local choice: TextButton? = nil
+				local fallback: TextButton? = nil
+				local best_score = -2
+				for i = 1, 3 do
+					local option = QOptions:FindFirstChild("Option" .. i)
+					if option and option:IsA("TextButton") and option.Visible then
+						fallback = option
+						local score = option_score(option.Text or "")
+						if score > best_score then
+							best_score = score
+							choice = option
+						end
+					end
+				end
+				if best_score < 0 then
+					choice = fallback
+				end
+				if choice then
+					click_connections(choice)
+				else
+					click_connections(QDialog.ButtonOverlay)
+				end
+			else
+				click_connections(QDialog.ButtonOverlay)
+			end
+			task.wait(0.12)
+		end
+	end
+
+	local function find_npc(npc_name: string): Instance?
+		local npcs = workspace.NPCs
+		local exact = npcs:FindFirstChild(npc_name)
+		if exact then return exact end
+		for _, child in npcs:GetChildren() do
+			if string.find(child.Name, npc_name, 1, true) then
+				return child
+			end
+		end
+		return nil
+	end
+
+	local function talk_to_npc(npc_model: Instance): boolean
+		local platform = npc_model:FindFirstChild("Platform")
+		if not platform or not platform:IsA("BasePart") then
+			return false
+		end
+		local available = npc_model:FindFirstChild("Available")
+		if available and available:IsA("BoolValue") and not available.Value then
+			return false
+		end
+
+		local ok, moved = pcall(QMove, platform.Position, npc_model.Name)
+		if not ok or moved == false then
+			return false
+		end
+		task.wait(0.2)
+
+		local active = QMask.ActiveNPC
+		if active and active.Value ~= npc_model then
+			QRemotes.Button("NPCs", nil, QPlayer, npc_model)
+		end
+
+		local start = os.clock()
+		while not QDialog.Visible and os.clock() - start < 3 do
+			task.wait(0.05)
+		end
+		if not QDialog.Visible then
+			return false
+		end
+
+		handle_dialog(15)
+		task.wait(0.2)
+		return true
+	end
+
+	local function quest_completed(qd: any, start_values: any, data: any): boolean
+		local tasks = qd.Tasks
+		if type(tasks) == "function" then
+			local ok, resolved = pcall(QSecure, tasks, QReplicatedStorage.Quests, data)
+			if ok then
+				tasks = resolved
+			else
+				return false
+			end
+		end
+		if type(tasks) ~= "table" then return false end
+
+		local ok, progress = pcall(QRemotes.QuestProgress, tasks, data, start_values, qd.Name)
+		if not ok or type(progress) ~= "table" then return false end
+
+		local has_task = false
+		for i = 1, #tasks do
+			local task_prog = progress[i]
+			if type(task_prog) ~= "table" or (task_prog[1] or 0) < 1 then
+				return false
+			end
+			has_task = true
+		end
+		return has_task
+	end
+
+	local function claim_set_has(npc_name: string): boolean
+		local claim = QStateConfig.quest_claim
+		if type(claim) ~= "table" then return false end
+		if claim[npc_name] then return true end
+		for name, enabled in claim do
+			if enabled and string.find(npc_name, name, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function npc_toggle_enabled(npc_name: string, repeatable: boolean): boolean
+		if npc_name == "Black Bear" then
+			return if repeatable then QStateConfig.quest_blackbear2 == true else QStateConfig.quest_blackbear == true
+		elseif npc_name == "Mother Bear" then
+			return QStateConfig.quest_motherbear == true
+		elseif npc_name == "Panda Bear" then
+			return QStateConfig.quest_pandabear == true
+		elseif npc_name == "Science Bear" then
+			return QStateConfig.quest_sciencebear == true
+		elseif npc_name == "Dapper Bear" then
+			return QStateConfig.quest_dapperbear == true
+		elseif npc_name == "Onett" then
+			return QStateConfig.quest_onett == true
+		elseif npc_name == "Spirit Bear" then
+			return QStateConfig.quest_spiritbear == true
+		elseif npc_name == "Brown Bear" then
+			return QStateConfig.quest_brownbear == true
+		elseif npc_name == "Bucko Bee" then
+			return QStateConfig.quest_buckobee == true
+		elseif npc_name == "Riley Bee" then
+			return QStateConfig.quest_rileybee == true
+		elseif npc_name == "Honey Bee" then
+			return QStateConfig.quest_honeybee == true
+		elseif npc_name == "Polar Bear" then
+			return QStateConfig.quest_polarbear == true
+		elseif string.find(npc_name, "Gummy Bear", 1, true) then
+			return QStateConfig.quest_gummybear == true
+		elseif string.find(npc_name, "Bee Bear", 1, true) then
+			return QStateConfig.quest_beebear == true
+		end
+		return false
+	end
+
+	local function find_claim_target(): (string?, string?)
+		local data = QRemotes.Cache()
+		if not data or not data.Quests then return nil, nil end
+		local now = os.clock()
+		for _, active in data.Quests.Active do
+			local qd = QRemotes.QuestData[active.Name]
+			if qd and qd.NPC and not qd.Hidden and claim_set_has(qd.NPC) then
+				local last = last_claim_try[qd.NPC]
+				if (not last or now - last > 6) and quest_completed(qd, active.StartValues, data) then
+					return qd.NPC, active.Name
+				end
+			end
+		end
+		return nil, nil
+	end
+
+	local function find_accept_target(): (string?, boolean?)
+		local data = QRemotes.Cache()
+		if not data or not data.Quests then return nil end
+		local active_npcs = {}
+		for _, active in data.Quests.Active do
+			local qd = QRemotes.QuestData[active.Name]
+			if qd and qd.NPC then
+				active_npcs[qd.NPC] = true
+			end
+		end
+
+		local now = os.clock()
+		local candidates = {
+			{ "Black Bear", false },
+			{ "Mother Bear", false },
+			{ "Panda Bear", false },
+			{ "Science Bear", false },
+			{ "Dapper Bear", false },
+			{ "Onett", false },
+			{ "Spirit Bear", false },
+			{ "Black Bear", true },
+			{ "Brown Bear", false },
+			{ "Bucko Bee", false },
+			{ "Riley Bee", false },
+			{ "Honey Bee", false },
+			{ "Polar Bear", false },
+			{ "Gummy Bear", false },
+			{ "Bee Bear", false },
+		}
+		for _, entry in candidates do
+			local npc_name = entry[1]
+			local repeatable = entry[2]
+			if npc_toggle_enabled(npc_name, repeatable) then
+				local has_active = false
+				for active_npc in active_npcs do
+					if active_npc == npc_name or string.find(active_npc, npc_name, 1, true) or string.find(npc_name, active_npc, 1, true) then
+						has_active = true
+						break
+					end
+				end
+				local key = npc_name .. (if repeatable then "_r" else "")
+				local last = last_accept_try[key]
+				if not has_active and (not last or now - last > 60) then
+					return npc_name, repeatable
+				end
+			end
+		end
+		return nil, nil
+	end
+
+	local function pick_quest_field(quest: any): string?
+		if type(quest.Field) == "string" and QFields.FieldNames[quest.Field] then
+			return quest.Field
+		end
+		local color = quest.Color
+		if type(color) ~= "string" then return nil end
+		local cfg_key = "quest_best_" .. string.lower(color) .. "_field"
+		local chosen = QStateConfig[cfg_key]
+		if type(chosen) == "string" and chosen ~= "Auto" and QFields.FieldNames[chosen] then
+			return chosen
+		end
+		local list = if color == "Blue" then QFields.ListBlue() elseif color == "Red" then QFields.ListRed() else QFields.ListWhite()
+		if list and #list > 0 then
+			return list[#list]
+		end
+		return nil
+	end
+
+	local function set_quest_field(target: string?)
+		if target then
+			if quest_field ~= target then
+				if original_field == nil then
+					original_field = QStateConfig.field
+				end
+				quest_field = target
+			end
+			if QStateConfig.field ~= target then
+				QConfig.Set("field", target)
+			end
+		elseif quest_field ~= nil then
+			quest_field = nil
+			if original_field and QStateConfig.field ~= original_field then
+				QConfig.Set("field", original_field)
+			end
+			original_field = nil
+		end
+	end
+
+	local function find_farm_quest_field(): string?
+		for _, quest in QQuests.State.List do
+			if quest.Type == "Farm" or quest.Type == "Goo" then
+				local field = pick_quest_field(quest)
+				if field then return field end
+			elseif quest.Type == "Blooms" and QStateConfig.quest_near_blooms == true then
+				local field = pick_quest_field(quest)
+				if field then return field end
+			end
+		end
+		return nil
+	end
+
+	local QEquip = __DARKLUA_BUNDLE_MODULES.bE().Equip
+
+	local function handle_tool_quests(): string?
+		if QStateConfig.quest_tools ~= true then return nil end
+		for _, quest in QQuests.State.Priority do
+			if quest.Type == "Tool" and type(quest.Tool) == "string" then
+				pcall(QEquip, quest.Tool, true)
+				return pick_quest_field(quest)
+			end
+		end
+		return nil
+	end
+
+	QManager.Add("quests", function(context)
+		local claim_enabled = type(QStateConfig.quest_claim) == "table" and next(QStateConfig.quest_claim) ~= nil
+		if not QStateConfig.quest_enabled and not claim_enabled then
+			return true
+		end
+
+		local now = os.clock()
+		if now >= next_quest_refresh then
+			next_quest_refresh = now + 0.5
+			pcall(QQuests.Refresh)
+		end
+
+		local claim_npc, claim_quest = find_claim_target()
+		if claim_npc then
+			local npc_model = find_npc(claim_npc)
+			if npc_model then
+				last_claim_try[claim_npc] = now
+				talk_to_npc(npc_model)
+				next_quest_refresh = 0
+				return false
+			end
+		end
+
+		if QStateConfig.quest_enabled then
+			if QStateConfig.quest_goo == true and QStateConfig.quest_goo_method == "Gumdrops" then
+				for _, quest in QQuests.State.List do
+					if quest.Type == "Goo" then
+						pcall(QMaterials, context, { Skip = true, Gumdrops = true })
+						break
+					end
+				end
+			end
+			local accept, repeatable = find_accept_target()
+			if accept then
+				local npc_model = find_npc(accept)
+				if npc_model then
+					local key = accept .. (if repeatable then "_r" else "")
+					last_accept_try[key] = now
+					talk_to_npc(npc_model)
+					next_quest_refresh = 0
+					return false
+				end
+			end
+
+			local tool_field = handle_tool_quests()
+			set_quest_field(tool_field or find_farm_quest_field())
+		else
+			set_quest_field(nil)
+		end
+
+		return true
+	end, false, nil, 1)
+
+	QManager.EnabledTasks.quests = true
+
+	QTasks.Add("quest_watcher", function()
+		while true do
+			task.wait(0.5)
+			local claim_enabled = type(QStateConfig.quest_claim) == "table" and next(QStateConfig.quest_claim) ~= nil
+			local has_claim = false
+			if claim_enabled then
+				local ok, npc = pcall(find_claim_target)
+				has_claim = ok and npc ~= nil
+			end
+			local need_farm = QStateConfig.quest_enabled == true or has_claim or combat_config_enabled() or rbc_need_farm_flag
+
+			if need_farm and not QStateConfig.autofarm then
+				forced_autofarm = true
+				QConfig.Set("autofarm", true)
+			elseif not need_farm and forced_autofarm then
+				forced_autofarm = false
+				QConfig.Set("autofarm", false)
+			end
+
+			if not QStateConfig.quest_enabled and quest_field ~= nil then
+				set_quest_field(nil)
+			end
+		end
+	end)
+
+	-- ===================== COMBAT =====================
+	local QMaterials = __DARKLUA_BUNDLE_MODULES.aE().Run
+	local QLocalCollect = QRemotes.LocalCollect
+	local QClickManager = QRemotes.ClickManager
+	local QItems = __DARKLUA_BUNDLE_MODULES.v().Items
+
+	combat_config_enabled = function(): boolean
+		for _, key in {
+			"aphid", "ladybug", "beetle", "spider", "mantis", "scorpion", "werewolf",
+			"vicious", "snail", "king_beetle", "tunnel_bear", "crab", "mondo",
+			"snowbear", "roboparty", "windy", "puffs_enabled",
+		} do
+			if QStateConfig[key] == true then
+				return true
+			end
+		end
+		return QStateConfig.quest_enabled == true and QStateConfig.quest_mobs == true
+	end
+
+	local function root_of(model: Instance): BasePart?
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then return root end
+		local primary = model.PrimaryPart
+		if primary then return primary end
+		for _, child in model:GetChildren() do
+			if child:IsA("BasePart") then return child end
+		end
+		return nil
+	end
+
+	local function mob_kill_enabled(name: string): boolean
+		if QStateConfig.ant == true and ant_challenge_active() and string.find(name, "Ant", 1, true) then return true end
+		if (QStateConfig.quest_enabled == true and QStateConfig.quest_ants == true) and ant_challenge_active() and string.find(name, "Ant", 1, true) then return true end
+		if QStateConfig.ladybug and string.find(name, "Ladybug", 1, true) then return true end
+		if QStateConfig.beetle and (string.find(name, "Beetle", 1, true) or string.find(name, "Rhino", 1, true)) then return true end
+		if QStateConfig.spider and string.find(name, "Spider", 1, true) then return true end
+		if QStateConfig.mantis and string.find(name, "Mantis", 1, true) then return true end
+		if QStateConfig.scorpion and string.find(name, "Scorpion", 1, true) then return true end
+		if QStateConfig.werewolf and string.find(name, "Werewolf", 1, true) then return true end
+		if QStateConfig.roboparty and string.find(name, "Party ", 1, true) then
+			local bl = QStateConfig.roboparty_mobs_bl
+			if type(bl) ~= "table" or not bl[name] then return true end
+		end
+		if QStateConfig.windy and string.find(name, "Windy", 1, true) then return true end
+		if QStateConfig.snowbear and string.find(name, "Snowbear", 1, true) then return true end
+		if QStateConfig.rbc_enabled == true and QStateConfig.rbc_gold_cog ~= false then
+			if string.find(name, "Golden", 1, true) and string.find(name, "Cog", 1, true) then
+				local data = QRemotes.Cache()
+				local active = data and data.RoboChallenges and data.RoboChallenges.ActiveChallenge
+				local round = active and (tonumber(active.Round) or 1) or 1
+				if round <= (tonumber(QStateConfig.rbc_gold_cog_max) or 6) then
+					return true
+				end
+			end
+		end
+		if QStateConfig.quest_enabled and QStateConfig.quest_mobs and type(QQuests.State.Priority) == "table" then
+			for _, quest in QQuests.State.Priority do
+				if quest.Type == "Mob" and type(quest.MonsterType) == "string" and string.find(name, quest.MonsterType, 1, true) then
+					return true
+				end
+			end
+		end
+		local data = QRemotes.Cache()
+		local rbc = data and data.RoboChallenges
+		local active = rbc and rbc.ActiveChallenge
+		if active and active.ActiveQuest and type(active.ActiveQuest.Tasks) == "table" then
+			for _, task in active.ActiveQuest.Tasks do
+				if type(task) == "table" and task.Type == "Defeat Monsters" and type(task.MonsterType) == "string" and string.find(name, task.MonsterType, 1, true) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local function vicious_ok(vicious: any): boolean
+		if not vicious or not vicious.Instance or not vicious.Instance.Parent then return false end
+		if QStateConfig.vicious_gifted and not vicious.Gifted then return false end
+		local lvl = tonumber(vicious.Lvl) or 1
+		if lvl < (QStateConfig.vicious_min or 1) or lvl > (QStateConfig.vicious_max or 12) then return false end
+		return true
+	end
+
+	local q_ant_last_try = 0
+	local q_snowbear_last_try = 0
+	local q_roboparty_last_try = 0
+
+	local function quest_ant_wanted(): boolean
+		if QStateConfig.quest_enabled ~= true or QStateConfig.quest_ants ~= true then return false end
+		if type(QQuests.State.Priority) ~= "table" then return false end
+		for _, quest in QQuests.State.Priority do
+			if quest.Type == "Ant" then return true end
+		end
+		return false
+	end
+
+	local function ant_challenge_active(): boolean
+		local ok, started = pcall(QRemotes.GetBuffInfo, "Ant Challenge")
+		return ok and started ~= nil
+	end
+
+	local function pick_combat_target(): (Instance?, string?, string?)
+		-- 1) Vicious Bee
+		if QStateConfig.vicious then
+			local vicious = QItems.Vicious
+			if vicious and vicious_ok(vicious) then
+				return vicious.Instance, "Vicious Bee", "vicious"
+			end
+		end
+		-- 2) Aphids
+		if QStateConfig.aphid and type(QItems.Aphid) == "table" then
+			local root = QState.Root
+			if root then
+				local best, best_d
+				for model, data in QItems.Aphid do
+					if not model.Parent or not data.Root then continue end
+					if data.Field ~= QState.FieldName and next(QItems.Aphid) then
+						-- prefer aphids in the current field
+						continue
+					end
+					local d = (data.Root.Position - root.Position).Magnitude
+					if not best_d or d < best_d then
+						best = model
+						best_d = d
+					end
+				end
+				if best then return best, "Aphid", "aphid" end
+			end
+		end
+		-- 2.5) Puffshrooms
+		if QStateConfig.puffs_enabled == true then
+			local happenings = workspace:FindFirstChild("Happenings")
+			local folder = happenings and happenings:FindFirstChild("Puffshrooms")
+			local root = QState.Root
+			if folder and root then
+				local rarity_rank = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5 }
+				local min_rank = rarity_rank[QStateConfig.puffs_min_rarity or "Common"] or 1
+				local min_lvl = tonumber(QStateConfig.puffs_min_lvl) or 1
+				local max_lvl = tonumber(QStateConfig.puffs_max_lvl) or 15
+				local bl = QStateConfig.puffs_fields_bl
+				local prio = QStateConfig.puffs_priority_fields
+				local best, best_score
+				for _, model in folder:GetChildren() do
+					if model:IsA("Model") then
+						local pos = nil
+						local top = model:FindFirstChild("Puffball Top", true) or model:FindFirstChild("Puffball Stem", true)
+						if top and top:IsA("BasePart") then pos = top.Position end
+						if pos then
+							local ok_field, field = pcall(QFields.Find, pos)
+							if ok_field and field and not (type(bl) == "table" and bl[field]) then
+								local level = tonumber(model:GetAttribute("Level")) or 1
+								local rarity = "Common"
+								for r in rarity_rank do
+									if string.find(model.Name, r, 1, true) then rarity = r; break end
+								end
+								local rank = rarity_rank[rarity] or 1
+								if level >= min_lvl and level <= max_lvl and rank >= min_rank then
+									local distance = (pos - root.Position).Magnitude
+									local score = -distance
+									if QStateConfig.puffs_high_lvl_priority == true then
+										score = level * 10000 + rank * 1000 - distance
+									end
+									if type(prio) == "table" and prio[field] then
+										score += 1000000
+									end
+									if not best_score or score > best_score then
+										best_score = score
+										best = model
+									end
+								end
+							end
+						end
+					end
+				end
+				if best then return best, "Puffshroom", "puffshroom" end
+			end
+		end
+
+		-- 3) Bosses
+		if QStateConfig.tunnel_bear and QItems.TunnelBear and QItems.TunnelBear.Parent then
+			return QItems.TunnelBear, "Tunnel Bear", "tunnel_bear"
+		end
+		if QStateConfig.king_beetle and QItems.KingBeetle and QItems.KingBeetle.Parent then
+			return QItems.KingBeetle, "King Beetle", "king_beetle"
+		end
+		if QStateConfig.crab and QItems.CocoCrab and QItems.CocoCrab.Parent then
+			return QItems.CocoCrab, "Coconut Crab", "crab"
+		end
+		if QStateConfig.mondo and QItems.Mondo and QItems.Mondo.Parent then
+			return QItems.Mondo, "Mondo Chick", "mondo"
+		end
+		if QStateConfig.snail and QItems.StumpSnail and QItems.StumpSnail.Parent then
+			return QItems.StumpSnail, "Stump Snail", "snail"
+		end
+		-- 4) Regular / event mobs
+		local root = QState.Root
+		local best, best_d, best_name
+		for model in QItems.Mobs do
+			if not model.Parent then continue end
+			local name = model.Name
+			if mob_kill_enabled(name) then
+				local mroot = root_of(model)
+				if mroot and root then
+					local d = (mroot.Position - root.Position).Magnitude
+					if not best_d or d < best_d then
+						best = model
+						best_d = d
+						best_name = name
+					end
+				end
+			end
+		end
+		if best then
+			local key = best_name
+			if string.find(best_name, "Ladybug", 1, true) then key = "Ladybug"
+			elseif string.find(best_name, "Beetle", 1, true) or string.find(best_name, "Rhino", 1, true) then key = "Rhino Beetle"
+			elseif string.find(best_name, "Spider", 1, true) then key = "Spider"
+			elseif string.find(best_name, "Mantis", 1, true) then key = "Mantis"
+			elseif string.find(best_name, "Scorpion", 1, true) then key = "Scorpion"
+			elseif string.find(best_name, "Werewolf", 1, true) then key = "Werewolf"
+			elseif string.find(best_name, "Party ", 1, true) then key = "Robo Party"
+			elseif string.find(best_name, "Windy", 1, true) then key = "Windy Bee"
+			elseif string.find(best_name, "Snowbear", 1, true) then key = "Snowbear"
+			end
+			return best, key, "mob"
+		end
+		-- 5) Partial buckets
+		for key_name, config_key in { StickBug = "stick_bug", Commando = "commando", WindyMob = "windy", Snowbear = "snowbear" } do
+			local bucket = QItems[key_name]
+			if QStateConfig[config_key] and type(bucket) == "table" then
+				for model in bucket do
+					if model.Parent then
+						if key_name == "WindyMob" then
+							local lvl = tonumber(model:GetAttribute("Level")) or tonumber(string.match(model.Name, "%d+")) or 1
+							if lvl < (tonumber(QStateConfig.windy_min) or 1) or lvl > (tonumber(QStateConfig.windy_max) or 25) then
+								continue
+							end
+						end
+						local label = if key_name == "StickBug" then "Stick Bug"
+							elseif key_name == "Commando" then "Commando Chick"
+							elseif key_name == "WindyMob" then "Windy Bee"
+							else "Snowbear"
+						return model, label, "mob"
+					end
+				end
+			end
+		end
+		return nil, nil, nil
+	end
+
+	local function combat_target_still_valid(model: Instance, kind: string): boolean
+		if not model or not model.Parent then return false end
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health <= 0 then return false end
+		if kind == "tunnel_bear" then return QStateConfig.tunnel_bear == true end
+		if kind == "king_beetle" then return QStateConfig.king_beetle == true end
+		if kind == "crab" then return QStateConfig.crab == true end
+		if kind == "mondo" then return QStateConfig.mondo == true end
+		if kind == "snail" then return QStateConfig.snail == true end
+		if kind == "aphid" then return QStateConfig.aphid == true end
+		if kind == "puffshroom" then return QStateConfig.puffs_enabled == true end
+		if kind == "vicious" then return QStateConfig.vicious == true and QItems.Vicious ~= nil end
+		return combat_config_enabled()
+	end
+
+	local function fight_target(model: Instance, label: string, kind: string, context: any)
+		local last_path = 0
+		local last_swing = 0
+		local last_ability = 0
+		while combat_target_still_valid(model, kind) do
+			if context.Cancelled or context.Cancelled2 then return false end
+			local humanoid = QState.Humanoid
+			local my_root = QState.Root
+			local target_root = root_of(model)
+			if not humanoid or not my_root or humanoid.Health <= 0 or not target_root then break end
+
+			local delta = target_root.Position - my_root.Position
+			local dist = delta.Magnitude
+			local now = os.clock()
+
+			if dist > 45 and now - last_path > 1.5 then
+				last_path = now
+				pcall(QPathfind, target_root.Position, label, nil, QStateConfig.move_method or "Walk")
+			elseif dist > 7 then
+				humanoid:Move(Vector3.new(delta.X, 0, delta.Z).Unit, false)
+			else
+				humanoid:Move(Vector3.zero, false)
+			end
+
+			if now - last_swing > 0.12 then
+				last_swing = now
+				pcall(QSecure, QLocalCollect.Run, QClickManager)
+			end
+
+			if now - last_ability > 0.5 then
+				last_ability = now
+				local stingers_wl = QStateConfig.stingers_wl
+				local starsaw_wl = QStateConfig.starsaw_wl
+				local use_stinger = QStateConfig.stingers == true and type(stingers_wl) == "table" and stingers_wl[label] == true
+				local use_starsaw = QStateConfig.starsaw == true and type(starsaw_wl) == "table" and starsaw_wl[label] == true
+				local use_oil = label == "Coconut Crab" and QStateConfig.crab_oil == true
+				if use_stinger or use_starsaw or use_oil then
+					pcall(QMaterials, context, {
+						Skip = true,
+						Stingers = use_stinger,
+						StarSaw = use_starsaw,
+						Oil = use_oil,
+					})
+				end
+			end
+
+			task.wait(0.05)
+		end
+		local humanoid = QState.Humanoid
+		if humanoid then humanoid:Move(Vector3.zero, false) end
+		return true
+	end
+
+	QManager.Add("combat", function(context)
+		if not combat_config_enabled() then
+			return true
+		end
+		local now = os.clock()
+		local want_ant = QStateConfig.ant == true or quest_ant_wanted()
+		if want_ant and not ant_challenge_active() and now - q_ant_last_try > 12 then
+			local data = QRemotes.Cache()
+			local passes = data and data.Eggs and (data.Eggs.AntPass or 0) or 0
+			if passes <= 0 and QStateConfig.ant_buy_pass == true then
+				use_toy("Free Ant Pass Dispenser", true)
+				use_toy("Ant Pass Dispenser", true)
+				data = QRemotes.Cache()
+				passes = data and data.Eggs and (data.Eggs.AntPass or 0) or 0
+			end
+			if passes > 0 then
+				q_ant_last_try = now
+				use_toy("Ant Challenge", true)
+				task.wait(0.5)
+				return false
+			end
+		end
+		if QStateConfig.snowbear == true and now - q_snowbear_last_try > 15 then
+			local bucket = QItems.Snowbear
+			local any = false
+			if type(bucket) == "table" then
+				for m in bucket do if m.Parent then any = true; break end end
+			end
+			if not any then
+				q_snowbear_last_try = now
+				use_toy("Snowbear", true)
+				task.wait(0.3)
+			end
+		end
+		if QStateConfig.roboparty_spawn == true and now - q_roboparty_last_try > 20 then
+			q_roboparty_last_try = now
+			use_toy("Robo Party Cake", true)
+			task.wait(0.3)
+		end
+		if QStateConfig.mondo_prep == true then
+			local t = os.date("*t", os.time())
+			local tod = (t.hour % 1) * 0 + t.min * 60 + t.sec
+			local target_min = tonumber(QStateConfig.mondo_time) or 15
+			local delta = (target_min * 60 - tod) % 3600
+			if delta <= (tonumber(QStateConfig.mondo_prep_time) or 20) then
+				if QStateConfig.field ~= "Mountain Top Field" then
+					QConfig.Set("field", "Mountain Top Field")
+				end
+			end
+		end
+		local model, label, kind = pick_combat_target()
+		if not model or not label then
+			return true
+		end
+		if QStateConfig.baby_love == true and QStateConfig.baby_love_farm ~= true then
+			local is_boss = kind == "vicious" or kind == "tunnel_bear" or kind == "king_beetle" or kind == "crab" or kind == "mondo" or kind == "snail" or kind == "ant"
+			if is_boss then
+				local okb, buff = pcall(QRemotes.GetBuffInfo, "Baby Love")
+				if not okb or buff == nil then
+					return true
+				end
+			end
+		end
+		fight_target(model, label, kind, context)
+		return true
+	end, false, nil, 2)
+
+	QManager.EnabledTasks.combat = true
+
+
+	-- ===================== PLANTERS =====================
+	local QLocalPlanters = require(QReplicatedStorage.LocalPlanters)
+	local q_planter_list = debug.getupvalue(QLocalPlanters.CheckForNearbyHarvestablePlanters, 1)
+	if type(q_planter_list) ~= "table" then q_planter_list = {} end
+
+	local PLANTER_INFO = {
+		["Paper Planter"] = { Item = "PaperPlanter", Type = "Paper" },
+		["Ticket Planter"] = { Item = "TicketPlanter", Type = "Ticket" },
+		["Sticker Planter"] = { Item = "StickerPlanter", Type = "Sticker" },
+		["Festive Planter"] = { Item = "FestivePlanter", Type = "Festive" },
+		["Plastic Planter"] = { Item = "PlasticPlanter", Type = "Plastic" },
+		["Candy Planter"] = { Item = "CandyPlanter", Type = "Candy" },
+		["Red Clay Planter"] = { Item = "Red ClayPlanter", Type = "Red Clay" },
+		["Blue Clay Planter"] = { Item = "Blue ClayPlanter", Type = "Blue Clay" },
+		["Tacky Planter"] = { Item = "TackyPlanter", Type = "Tacky" },
+		["Pesticide Planter"] = { Item = "PesticidePlanter", Type = "Pesticide" },
+		["Petal Planter"] = { Item = "PetalPlanter", Type = "Petal" },
+		["Heat-Treated Planter"] = { Item = "Heat-TreatedPlanter", Type = "Heat-Treated" },
+		["Hydroponic Planter"] = { Item = "HydroponicPlanter", Type = "Hydroponic" },
+		["The Planter Of Plenty"] = { Item = "PlentyPlanter", Type = "Plenty" },
+		["Plenty Planter"] = { Item = "PlentyPlanter", Type = "Plenty" },
+	}
+
+	local planter_meta = {}
+	local slot_actor = {}
+	local cycle_index = 1
+	local cycle_done = {}
+	local last_plant_fail = {}
+
+	local function q_find_planter(actor_id: any): any
+		for _, p in q_planter_list do
+			if p.ActorID == actor_id and p.Active then
+				return p
+			end
+		end
+		return nil
+	end
+
+	local function q_cleanup_slots()
+		for slot, actor_id in slot_actor do
+			local p = q_find_planter(actor_id)
+			if not p or p.Collected then
+				slot_actor[slot] = nil
+				planter_meta[actor_id] = nil
+			end
+		end
+	end
+
+	local function q_planter_stock(item_key: string): number
+		local data = QRemotes.Cache()
+		if not data or not data.Eggs then return 0 end
+		local eggs = data.Eggs
+		local count = eggs[item_key] or eggs[string.gsub(item_key, " ", "")] or 0
+		if type(count) ~= "number" then count = 0 end
+		return count
+	end
+
+	local function q_field_of_pos(pos: Vector3): string?
+		local ok, field = pcall(QFields.Find, pos)
+		if ok then return field end
+		return nil
+	end
+
+	local function q_field_occupied(field: string, except_slot: any): boolean
+		for slot, actor_id in slot_actor do
+			if slot ~= except_slot then
+				local p = q_find_planter(actor_id)
+				if p and p.Active and not p.Collected and q_field_of_pos(p.Pos) == field then
+					return true
+				end
+			end
+		end
+		for _, p in q_planter_list do
+			if p.Active and p.IsMine and not p.Collected and q_field_of_pos(p.Pos) == field then
+				if not slot_actor[except_slot] or slot_actor[except_slot] ~= p.ActorID then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local function q_type_active(planter_type: string): boolean
+		for _, p in q_planter_list do
+			if p.Active and p.IsMine and not p.Collected and p.Type == planter_type then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function q_move_to_position(pos: Vector3, label: string)
+		local ok, reached = pcall(QPathfind, pos, label, nil, QStateConfig.move_method or "Walk")
+		if ok and reached then return true end
+		local root, humanoid = QState.Root, QState.Humanoid
+		if not root or not humanoid or humanoid.Health <= 0 then return false end
+		local finish = os.clock() + 3
+		while os.clock() < finish do
+			local delta = pos - root.Position
+			if delta.X * delta.X + delta.Z * delta.Z < 25 then break end
+			humanoid:Move(Vector3.new(delta.X, 0, delta.Z).Unit, false)
+			task.wait(0.1)
+		end
+		humanoid:Move(Vector3.zero, false)
+		return true
+	end
+
+	local function q_plant_planter(slot_key: any, planter_name: string, field: string): boolean
+		local info = PLANTER_INFO[planter_name]
+		if not info or not QFields.FieldNames[field] then return false end
+		local now = os.clock()
+		local fail_at = last_plant_fail[slot_key]
+		if fail_at and now < fail_at then return false end
+		if q_planter_stock(info.Item) <= 0 then
+			last_plant_fail[slot_key] = now + 10
+			return false
+		end
+		if q_type_active(info.Type) then
+			return false
+		end
+		if q_field_occupied(field, slot_key) then
+			last_plant_fail[slot_key] = now + 3
+			return false
+		end
+
+		local flower_zone = workspace.FlowerZones:FindFirstChild(field)
+		if not flower_zone or not flower_zone:IsA("BasePart") then return false end
+
+		q_move_to_position(flower_zone.Position, field)
+		if QState.Humanoid then QState.Humanoid:Move(Vector3.zero, false) end
+		task.wait(0.25)
+
+		local before = {}
+		for _, p in q_planter_list do
+			if p.Active then before[p.ActorID] = true end
+		end
+
+		QRemotes.Event.PlayerActivesCommand{ Name = planter_name }
+
+		local deadline = os.clock() + 3
+		while os.clock() < deadline do
+			task.wait(0.15)
+			for _, p in q_planter_list do
+				if p.Active and p.IsMine and not before[p.ActorID] and p.Type == info.Type then
+					local pf = q_field_of_pos(p.Pos)
+					if pf == nil or pf == field then
+						planter_meta[p.ActorID] = { Planted = os.clock(), Slot = slot_key }
+						slot_actor[slot_key] = p.ActorID
+						return true
+					end
+				end
+			end
+		end
+		last_plant_fail[slot_key] = os.clock() + 5
+		return false
+	end
+
+	local function q_click_question_yes()
+		local screen = QPlayer.PlayerGui:FindFirstChild("ScreenGui")
+		local qb = if screen then screen:FindFirstChild("QuestionBox") else nil
+		if not qb then qb = QPlayer.PlayerGui:FindFirstChild("QuestionBox", true) end
+		if qb and qb.Visible then
+			local yes = qb:FindFirstChild("YesButton", true)
+			if yes and yes:IsA("GuiButton") then
+				pcall(function()
+					QServices.VirtualUser:ClickButton1(yes.AbsolutePosition + yes.AbsoluteSize * 0.5)
+				end)
+			end
+		end
+	end
+
+	local function q_harvest_planter(p: any): boolean
+		if not p or not p.Active or p.Collected then return false end
+		q_move_to_position(p.Pos, "Harvest Planter")
+		local root, humanoid = QState.Root, QState.Humanoid
+		if root and humanoid and humanoid.Health > 0 then
+			local finish = os.clock() + 2
+			while os.clock() < finish do
+				local delta = p.Pos - root.Position
+				if delta.X * delta.X + delta.Z * delta.Z < 81 then break end
+				humanoid:Move(Vector3.new(delta.X, 0, delta.Z).Unit, false)
+				task.wait(0.1)
+			end
+			humanoid:Move(Vector3.zero, false)
+		end
+		local partial = (p.GrowthPercent or 0) < 1
+		pcall(QRemotes.Button, "Planter", nil, QPlayer, p)
+		if partial then
+			task.spawn(function()
+				for _ = 1, 25 do
+					task.wait(0.08)
+					q_click_question_yes()
+					if p.Collected then break end
+				end
+			end)
+		end
+		local deadline = os.clock() + 2
+		while os.clock() < deadline and p.Active and not p.Collected do
+			task.wait(0.08)
+		end
+		task.wait(0.25)
+		for slot, actor_id in slot_actor do
+			if actor_id == p.ActorID then slot_actor[slot] = nil end
+		end
+		planter_meta[p.ActorID] = nil
+		return true
+	end
+
+	local function q_should_harvest(p: any, prefix: string, require_switch: boolean): boolean
+		if not p or not p.Active or p.Collected then return false end
+		if require_switch and QStateConfig[prefix .. "harvest"] ~= true then return false end
+		if QStateConfig[prefix .. "ignore_smoking"] == true and p.Puffshroom then return false end
+		if (p.GrowthPercent or 0) < 0.0001 then return false end
+		if prefix == "planters_nectar_" then
+			local meta = planter_meta[p.ActorID]
+			if meta then
+				local elapsed = os.clock() - meta.Planted
+				local primary_key, best_prio = nil, math.huge
+				for _, key in { "comforting", "motivating", "satisfying", "refreshing", "invigorating" } do
+					if QStateConfig["planters_nectar_" .. key] == true then
+						local prio = tonumber(QStateConfig["planters_nectar_" .. key .. "_p"]) or 5
+						if prio < best_prio then best_prio = prio; primary_key = key end
+					end
+				end
+				if primary_key then
+					local min_hours = tonumber(QStateConfig["planters_nectar_" .. primary_key .. "_min"]) or 0
+					if min_hours > 0 and elapsed < min_hours * 3600 then
+						return false
+					end
+				end
+			end
+		end
+
+		local at_enabled = QStateConfig[prefix .. "harvest_at_percentage"] ~= false
+		local at_value = QStateConfig[prefix .. "harvest_at"] or 100
+		if at_enabled and (p.GrowthPercent or 0) * 100 < at_value - 0.5 then
+			return false
+		end
+
+		local time_enabled = QStateConfig[prefix .. "harvest_after_time"] == true
+		if time_enabled then
+			local meta = planter_meta[p.ActorID]
+			local hours = QStateConfig[prefix .. "time_to_harvest"] or 0
+			if meta and (os.clock() - meta.Planted) < hours * 3600 then
+				return false
+			end
+		end
+		return true
+	end
+
+	local function q_planter_free_field(field: string): boolean
+		return QFields.FieldNames[field] == true and not q_field_occupied(field, nil)
+	end
+
+	local function q_nectar_pick_field(): string?
+		local preset = QStateConfig.planters_nectar_preset or "Red"
+		local candidates
+		if preset == "Blue" then
+			candidates = QFields.ListBlue()
+		elseif preset == "Red" then
+			candidates = QFields.ListRed()
+		elseif preset == "White" then
+			candidates = QFields.ListWhite()
+		else
+			candidates = QFields.List()
+		end
+		local bl = QStateConfig.planters_nectar_fields_bl
+		for i = #candidates, 1, -1 do
+			local field = candidates[i]
+			if QFields.FieldNames[field] and not (type(bl) == "table" and bl[field]) and not q_field_occupied(field, nil) then
+				return field
+			end
+		end
+		return nil
+	end
+
+	local function q_nectar_pick_planter(): string?
+		local allowed = QStateConfig.planters_nectar_allowed_planters
+		local function try_name(name: string): string?
+			local info = PLANTER_INFO[name]
+			if not info then return nil end
+			if type(allowed) == "table" and next(allowed) ~= nil and not allowed[name] then return nil end
+			if q_planter_stock(info.Item) <= 0 then return nil end
+			if q_type_active(info.Type) then return nil end
+			return name
+		end
+		if type(allowed) == "table" and next(allowed) ~= nil then
+			for name, enabled in allowed do
+				if enabled then
+					local ok = try_name(name)
+					if ok then return ok end
+				end
+			end
+		end
+		for name in PLANTER_INFO do
+			local ok = try_name(name)
+			if ok then return ok end
+		end
+		return nil
+	end
+
+	local function q_slot_planter(slot_key: any): any
+		local actor_id = slot_actor[slot_key]
+		if not actor_id then return nil end
+		local p = q_find_planter(actor_id)
+		if not p or p.Collected then
+			slot_actor[slot_key] = nil
+			planter_meta[actor_id] = nil
+			return nil
+		end
+		return p
+	end
+
+	QManager.Add("planters", function(context)
+		if QStateConfig.planters_enabled ~= true then
+			return true
+		end
+		q_cleanup_slots()
+		local mode = QStateConfig.planters_method or "Manual"
+
+		if QStateConfig.planters_rewards_enabled == true and (QStateConfig.planters_rewards_swirled == true or QStateConfig.planters_rewards_caustic == true) then
+			for _, p in q_planter_list do
+				if p.Active and p.IsMine and not p.Collected and p.GrowthPercent >= 1 then
+					local meta = planter_meta[p.ActorID]
+					if meta and type(meta.Slot) == "string" and string.find(meta.Slot, "reward", 1, true) then
+						q_harvest_planter(p)
+						return false
+					end
+				end
+			end
+			local names = {}
+			if QStateConfig.planters_rewards_swirled == true and type(QStateConfig.planters_rewards_swirled_p) == "table" then
+				for name, enabled in QStateConfig.planters_rewards_swirled_p do
+					if enabled and PLANTER_INFO[name] then table.insert(names, name) end
+				end
+			end
+			if QStateConfig.planters_rewards_caustic == true and type(QStateConfig.planters_rewards_caustic_p) == "table" then
+				for name, enabled in QStateConfig.planters_rewards_caustic_p do
+					if enabled and PLANTER_INFO[name] then table.insert(names, name) end
+				end
+			end
+			for slot = 1, 3 do
+				local slot_key = "reward" .. slot
+				if not q_slot_planter(slot_key) then
+					local planted = false
+					for _, name in names do
+						local info = PLANTER_INFO[name]
+						if info and q_planter_stock(info.Item) > 0 and not q_type_active(info.Type) then
+							for field in QFields.FieldNames do
+								if q_planter_free_field(field) then
+									if q_plant_planter(slot_key, name, field) then planted = true; break end
+								end
+							end
+						end
+						if planted then break end
+					end
+					if planted then return false end
+					break
+				end
+			end
+			return true
+		end
+
+		if QStateConfig.quest_enabled == true and QStateConfig.quest_planters == true and type(QQuests.State.Planters) == "table" and #QQuests.State.Planters > 0 then
+			for _, p in q_planter_list do
+				if p.Active and p.IsMine and not p.Collected and p.GrowthPercent >= 1 then
+					local meta = planter_meta[p.ActorID]
+					if meta and type(meta.Slot) == "string" and string.find(meta.Slot, "quest", 1, true) then
+						q_harvest_planter(p)
+						return false
+					end
+				end
+			end
+			for slot = 1, 3 do
+				local slot_key = "quest" .. slot
+				if not q_slot_planter(slot_key) then
+					local allowed = QStateConfig.quest_allowed_planters
+					local picked_planter, picked_field = nil, nil
+					for _, quest in QQuests.State.Planters do
+						if type(quest.Field) == "string" and QFields.FieldNames[quest.Field] then
+							picked_field = picked_field or quest.Field
+						end
+						if type(quest.Planter) == "string" and PLANTER_INFO[quest.Planter] then
+							picked_planter = picked_planter or quest.Planter
+						end
+					end
+					if not picked_planter then
+						if type(allowed) == "table" and next(allowed) ~= nil then
+							for name, enabled in allowed do
+								if enabled and PLANTER_INFO[name] then picked_planter = name; break end
+							end
+						end
+						if not picked_planter then
+							for name in PLANTER_INFO do
+								if q_planter_stock(PLANTER_INFO[name].Item) > 0 then picked_planter = name; break end
+							end
+						end
+					end
+					if not picked_field then
+						for field in QFields.FieldNames do
+							if not q_field_occupied(field, nil) then picked_field = field; break end
+						end
+					end
+					if picked_planter and picked_field and q_planter_free_field(picked_field) then
+						if q_plant_planter(slot_key, picked_planter, picked_field) then
+							return false
+						end
+					end
+					break
+				end
+			end
+			return true
+		end
+
+		if mode == "Manual" then
+			for slot = 1, 3 do
+				local prefix = "planters_manual_planter" .. slot .. "_"
+				local slot_key = "manual" .. slot
+				local p = q_slot_planter(slot_key)
+				if p and q_should_harvest(p, prefix, true) then
+					q_harvest_planter(p)
+					return false
+				end
+				if slot == 1 and QStateConfig.planters_manual_farm_field == true then
+					local active_p = p or q_slot_planter("manual1")
+					if active_p then
+						local pf = q_field_of_pos(active_p.Pos)
+						if pf and QStateConfig.field ~= pf then
+							QConfig.Set("field", pf)
+						end
+					end
+				end
+				if not p and QStateConfig[prefix .. "plant"] == true then
+					local planter_name = QStateConfig[prefix .. "planter"]
+					if type(planter_name) == "string" and planter_name ~= "None" then
+						for i = 1, 4 do
+							local field = QStateConfig[prefix .. "field" .. i]
+							if type(field) == "string" and field ~= "None" and q_planter_free_field(field) then
+								if q_plant_planter(slot_key, planter_name, field) then
+									return false
+								end
+								break
+							end
+						end
+					end
+				end
+			end
+		elseif mode == "Cycles" then
+			local prefix = "planters_cycles_cycle" .. cycle_index .. "_"
+			local all_done = true
+			for slot = 1, 3 do
+				local planter_name = QStateConfig[prefix .. "planter" .. slot]
+				if type(planter_name) == "string" and planter_name ~= "None" then
+					local slot_key = "cycle" .. cycle_index .. "_" .. slot
+					local field = QStateConfig[prefix .. "field" .. slot]
+					local p = q_slot_planter(slot_key)
+					if p then
+						all_done = false
+						if q_should_harvest(p, prefix, false) then
+							q_harvest_planter(p)
+							cycle_done[slot_key] = true
+							return false
+						end
+					elseif not cycle_done[slot_key] then
+						all_done = false
+						if type(field) == "string" and field ~= "None" then
+							if q_plant_planter(slot_key, planter_name, field) then
+								return false
+							end
+						else
+							cycle_done[slot_key] = true
+						end
+					end
+				end
+			end
+			if all_done then
+				cycle_index = cycle_index % 5 + 1
+				cycle_done = {}
+			end
+		elseif mode == "Nectar" then
+			local harvest_prefix = "planters_nectar_"
+			for slot = 1, 3 do
+				local slot_key = "nectar" .. slot
+				local p = q_slot_planter(slot_key)
+				if p then
+					if q_should_harvest(p, harvest_prefix, false) then
+						q_harvest_planter(p)
+						return false
+					end
+				end
+			end
+			for slot = 1, 3 do
+				local slot_key = "nectar" .. slot
+				if not q_slot_planter(slot_key) then
+					local planter_name = q_nectar_pick_planter()
+					local field = q_nectar_pick_field()
+					if planter_name and field then
+						if q_plant_planter(slot_key, planter_name, field) then
+							return false
+						end
+					end
+					break
+				end
+			end
+		end
+
+		return true
+	end, false, nil, 3)
+
+	QManager.EnabledTasks.planters = true
+
+
+	-- ===================== WIND SHRINE + SMALL TOYS =====================
+	local QOsTime = require(QReplicatedStorage.OsTime)
+	local wind_cooldown = QReplicatedStorage:FindFirstChild("WindShrineCooldown")
+	local wind_cooldown_seconds = if wind_cooldown and wind_cooldown:IsA("NumberValue") then wind_cooldown.Value else 3600
+	local last_wind_donation = 0
+
+	local function wind_item_key(name: string): (string, number)
+		local data = QRemotes.Cache()
+		if not data or not data.Eggs then return name, 0 end
+		local eggs = data.Eggs
+		local count = eggs[name]
+		if type(count) == "number" and count > 0 then return name, count end
+		local compact = string.gsub(name, "%s+", "")
+		count = eggs[compact]
+		if type(count) == "number" and count > 0 then return compact, count end
+		return name, 0
+	end
+
+	QManager.Add("windshrine", function(context)
+		if QStateConfig.windshrine ~= true then
+			return true
+		end
+		local now = os.clock()
+		if now - last_wind_donation < 5 then
+			return true
+		end
+		local data = QRemotes.Cache()
+		if not data then return true end
+
+		local last = 0
+		local ok, value = pcall(function()
+			return QRemotes.StatTools.GetLastCooldownTime(data, "WindShrine")
+		end)
+		if ok and type(value) == "number" then last = value end
+
+		local server_now = 0
+		local ok_time, time_value = pcall(QOsTime)
+		if ok_time and type(time_value) == "number" then server_now = time_value end
+		if server_now - last < wind_cooldown_seconds then
+			return true
+		end
+
+		local item = QStateConfig.windshrine_item or "Gumdrops"
+		local amount = tonumber(QStateConfig.windshrine_amount) or 1
+		if amount < 1 then amount = 1 end
+		local key, owned = wind_item_key(tostring(item))
+		if owned < amount then
+			return true
+		end
+
+		last_wind_donation = now
+		pcall(function()
+			QRemotes.Event.WindShrineDonation(key, amount)
+		end)
+		task.wait(0.2)
+		return true
+	end, false, nil, 4)
+
+	QManager.EnabledTasks.windshrine = true
+
+	QManager.Add("quest_donate", function(context)
+		if not (QStateConfig.quest_enabled == true and QStateConfig.quest_windshrine == true) then
+			return true
+		end
+		if QStateConfig.windshrine == true then
+			return true
+		end
+		local now = os.clock()
+		if now - last_wind_donation < 5 then
+			return true
+		end
+		local data = QRemotes.Cache()
+		if not data or not data.Quests then return true end
+
+		local last = 0
+		local ok, value = pcall(function()
+			return QRemotes.StatTools.GetLastCooldownTime(data, "WindShrine")
+		end)
+		if ok and type(value) == "number" then last = value end
+		local server_now = 0
+		local ok_time, time_value = pcall(QOsTime)
+		if ok_time and type(time_value) == "number" then server_now = time_value end
+		if server_now - last < wind_cooldown_seconds then
+			return true
+		end
+
+		for _, active in data.Quests.Active do
+			local qd = QRemotes.QuestData[active.Name]
+			if qd and not qd.Hidden then
+				local tasks = qd.Tasks
+				if type(tasks) == "function" then
+					local ok_res, resolved = pcall(QSecure, tasks, QReplicatedStorage.Quests, data)
+					if ok_res then tasks = resolved else tasks = nil end
+				end
+				if type(tasks) == "table" then
+					local ok_prog, progress = pcall(QRemotes.QuestProgress, tasks, data, active.StartValues, qd.Name)
+					if ok_prog and type(progress) == "table" then
+						for i, task_info in tasks do
+							local task_prog = progress[i]
+							if
+								type(task_info) == "table"
+								and task_info.Type == "Donate To Wind Shrine"
+								and type(task_info.Item) == "string"
+								and (type(task_prog) ~= "table" or (task_prog[1] or 0) < 1)
+							then
+								local amount = if type(task_info.Amount) == "number" then task_info.Amount else 1
+								local key, owned = wind_item_key(task_info.Item)
+								if owned > 0 then
+									local donate = math.min(amount, owned)
+									last_wind_donation = now
+									pcall(function()
+										QRemotes.Event.WindShrineDonation(key, donate)
+									end)
+									task.wait(0.2)
+									return false
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return true
+	end, false, nil, 4)
+
+	QManager.EnabledTasks.quest_donate = true
+
+
+	-- ===================== VIALS + QUEST ITEMS =====================
+	QManager.Add("vials_donate", function(context)
+		if QStateConfig.vials_donate ~= true or QStateConfig.toys_enabled ~= true then
+			return true
+		end
+		local now = os.clock()
+		if now - last_wind_donation < 5 then return true end
+		local data = QRemotes.Cache()
+		if not data or not data.Eggs then return true end
+		local min_amount = tonumber(QStateConfig.vials_min) or 5
+		local owned = data.Eggs.CloudVial or data.Eggs.CloudVials or 0
+		if type(owned) ~= "number" or owned < min_amount then return true end
+
+		local last = 0
+		local ok, value = pcall(function()
+			return QRemotes.StatTools.GetLastCooldownTime(data, "WindShrine")
+		end)
+		if ok and type(value) == "number" then last = value end
+		local server_now = 0
+		local ok_time, time_value = pcall(QOsTime)
+		if ok_time and type(time_value) == "number" then server_now = time_value end
+		if server_now - last < wind_cooldown_seconds then return true end
+
+		last_wind_donation = now
+		pcall(function()
+			QRemotes.Event.WindShrineDonation("CloudVial", min_amount)
+		end)
+		task.wait(0.2)
+		return true
+	end, false, nil, 4)
+
+	QManager.EnabledTasks.vials_donate = true
+
+	local QUEST_ITEM_ACTIVES = {
+		["Micro-Converter"] = "Micro-Converter",
+		["Enzymes"] = "Enzymes",
+		["Gumdrops"] = "Gumdrops",
+		["Snowflake"] = "Snowflake",
+		["CloudVial"] = "Cloud Vial",
+		["JellyBeans"] = "Jelly Beans",
+		["TropicalDrink"] = "Tropical Drink",
+		["PurplePotion"] = "Purple Potion",
+		["SuperSmoothie"] = "Super Smoothie",
+		["Glitter"] = "Glitter",
+	}
+
+	QManager.Add("quest_items", function(context)
+		if not (QStateConfig.quest_enabled == true and QStateConfig.quest_items == true) then
+			return true
+		end
+		local data = QRemotes.Cache()
+		if not data or not data.Quests then return true end
+		local now = workspace:GetServerTimeNow()
+		local times = data.PlayerActiveTimes or {}
+
+		for _, active in data.Quests.Active do
+			local qd = QRemotes.QuestData[active.Name]
+			if qd and not qd.Hidden then
+				local tasks = qd.Tasks
+				if type(tasks) == "function" then
+					local ok_res, resolved = pcall(QSecure, tasks, QReplicatedStorage.Quests, data)
+					if ok_res then tasks = resolved else tasks = nil end
+				end
+				if type(tasks) == "table" then
+					local ok_prog, progress = pcall(QRemotes.QuestProgress, tasks, data, active.StartValues, qd.Name)
+					if ok_prog and type(progress) == "table" then
+						for i, task_info in tasks do
+							local task_prog = progress[i]
+							if
+								type(task_info) == "table"
+								and task_info.Type == "Share Jelly Beans"
+								and (type(task_prog) ~= "table" or (task_prog[1] or 0) < 1)
+								and now - (times["Jelly Beans"] or 0) > 2
+							then
+								local owned = data.Eggs and (data.Eggs.JellyBeans or 0) or 0
+								if owned > 0 then
+									times["Jelly Beans"] = now
+									QRemotes.Event.PlayerActivesCommand{ Name = "Jelly Beans" }
+									task.wait(0.15)
+									return false
+								end
+							elseif
+								type(task_info) == "table"
+								and task_info.Type == "Use Items"
+								and type(task_info.Item) == "string"
+								and (type(task_prog) ~= "table" or (task_prog[1] or 0) < 1)
+							then
+								local display = QUEST_ITEM_ACTIVES[task_info.Item]
+								if display then
+									local owned = data.Eggs and (data.Eggs[task_info.Item] or 0) or 0
+									if owned > 0 then
+										local last = times[display] or 0
+										if now - last > 1 then
+											times[display] = now
+											QRemotes.Event.PlayerActivesCommand{ Name = display }
+											task.wait(0.15)
+											return false
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return true
+	end, false, nil, 5)
+
+	QManager.EnabledTasks.quest_items = true
+
+
+	-- ===================== STICKERS =====================
+	local QStickerFile = require(QReplicatedStorage.Stickers.StickerFile)
+	local q_sticker_last_action = 0
+	local q_sticker_last_ticket = 0
+
+	local function sticker_file_from(entry: any): any
+		if type(entry) ~= "table" or #entry == 0 then return nil end
+		local ok, file = pcall(QStickerFile.FromData, entry)
+		if ok and file then return file end
+		return nil
+	end
+
+	local function sticker_type_name(file: any): string?
+		local ok, name = pcall(function()
+			return file:GetTypeName()
+		end)
+		if ok and type(name) == "string" then return name end
+		return nil
+	end
+
+	QManager.Add("stickers", function(context)
+		local now = os.clock()
+		if now - q_sticker_last_action < 1 then return true end
+		local data = QRemotes.Cache()
+		if not data or not data.Stickers or not data.Stickers.Book then return true end
+
+		local discard_enabled = QStateConfig.stacker_discard == true and type(QStateConfig.discard_stickers) == "table"
+		local stacker_enabled = QStateConfig.stacker == true and type(QStateConfig.stacker_stickers) == "table"
+		if not stacker_enabled and QStateConfig.rbc_stacker == true and type(QStateConfig.stacker_stickers) == "table" then
+			local rbc_active = data.RoboChallenges and data.RoboChallenges.ActiveChallenge
+			if rbc_active then
+				local round = tonumber(rbc_active.Round) or 1
+				if QStateConfig.rbc_stacker_rbc ~= true or round >= (tonumber(QStateConfig.rbc_stacker_round) or 20) then
+					stacker_enabled = true
+				end
+			end
+		end
+		if not discard_enabled and not stacker_enabled then return true end
+
+		local stacker_list = QStateConfig.stacker_stickers
+		local discard_list = QStateConfig.discard_stickers
+
+		for slot, entry in data.Stickers.Book do
+			local file = sticker_file_from(entry)
+			if file then
+				local type_name = sticker_type_name(file)
+				if type_name then
+					if discard_enabled and discard_list[type_name] == true then
+						q_sticker_last_action = now + 1
+						pcall(function()
+							QRemotes.Event.StickerDiscard(file, false)
+						end)
+						task.wait(0.25)
+						return false
+					end
+					if stacker_enabled and stacker_list[type_name] == true then
+						q_sticker_last_action = now + 3
+						use_toy("Sticker Stack", true)
+						pcall(function()
+							QRemotes.Event.StickerStackActivate(file)
+						end)
+						task.wait(0.5)
+						return false
+					end
+				end
+			end
+		end
+
+		if stacker_enabled and QStateConfig.stacker_tickets == true and now - q_sticker_last_ticket > 10 then
+			local tickets = data.Eggs and (data.Eggs.Ticket or 0) or 0
+			if tickets >= 25 then
+				q_sticker_last_ticket = now
+				q_sticker_last_action = now + 3
+				use_toy("Sticker Stack", true)
+				pcall(function()
+					QRemotes.Event.StickerStackActivate("Tickets")
+				end)
+				task.wait(0.5)
+				return false
+			end
+		end
+
+		return true
+	end, false, nil, 6)
+
+	QManager.EnabledTasks.stickers = true
+
+	local PRINTER_EGGS = {
+		["Basic Egg"] = "Basic",
+		["Silver Egg"] = "Silver",
+		["Gold Egg"] = "Gold",
+		["Diamond Egg"] = "Diamond",
+		["Mythic Egg"] = "Mythic",
+		["Star Egg"] = "Star",
+		["Gifted Silver Egg"] = "GiftedSilver",
+		["Gifted Gold Egg"] = "GiftedGold",
+		["Gifted Diamond Egg"] = "GiftedDiamond",
+		["Gifted Mythic Egg"] = "GiftedMythic",
+	}
+	local q_printer_last = 0
+
+	QManager.Add("printer", function(context)
+		if QStateConfig.printer ~= true then return true end
+		local now = os.clock()
+		if now - q_printer_last < 5 then return true end
+		local eggs_enabled = QStateConfig.printer_eggs
+		if type(eggs_enabled) ~= "table" then return true end
+		local data = QRemotes.Cache()
+		if not data or not data.Eggs then return true end
+
+		local ok_cd, ready = pcall(function()
+			return QRemotes.StatTools.CheckCooldown(data, "StickerPrinter", 3600)
+		end)
+		if ok_cd and ready == false then return true end
+
+		for display_name, enabled in eggs_enabled do
+			if enabled then
+				local key = PRINTER_EGGS[display_name]
+				if key and (data.Eggs[key] or 0) > 0 then
+					q_printer_last = now
+					use_toy("Sticker Printer", true)
+					pcall(function()
+						QRemotes.Event.StickerPrinterActivate(display_name)
+					end)
+					task.wait(0.5)
+					return false
+				end
+			end
+		end
+		return true
+	end, false, nil, 6)
+
+	QManager.EnabledTasks.printer = true
+
+
+	-- ===================== FARM WINDS =====================
+	QManager.Add("winds_farm", function(context)
+		if QStateConfig.winds_farm ~= true then return true end
+		local bl = QStateConfig.winds_fields_bl
+		for field in QFields.FieldNames do
+			if not (type(bl) == "table" and bl[field]) then
+				local starts = QRemotes.GetBuffInfo(field .. " Winds")
+				if starts then
+					if QStateConfig.field ~= field then
+						QConfig.Set("field", field)
+					end
+					break
+				end
+			end
+		end
+		return true
+	end, false, nil, 5)
+
+	QManager.EnabledTasks.winds_farm = true
+
+
+	-- ===================== TOKENS: DUPED =====================
+	do
+		local QForceLoot = __DARKLUA_BUNDLE_MODULES.ck()
+		local QBearIcons = __DARKLUA_BUNDLE_MODULES.b2()
+		local QBearByIcon = {}
+		for morph, icon in QBearIcons do
+			QBearByIcon[icon] = morph
+		end
+		local SMILE_ICON = "rbxassetid://5877939956"
+		local QDupedTokens = QItems.DupedTokens
+		local QDupedSmiley = QItems.DupedSmiley
+		local QDupedBear = QItems.DupedBear
+
+		local function duped_entry(data: any): any
+			local pos = data.Pos
+			local now_server = workspace:GetServerTimeNow()
+			local end_time = tonumber(data.EndTime) or (now_server + (tonumber(data.Dur) or 10))
+			local icon = tostring(data.Icon or "")
+			local digits = string.match(icon, "%d+")
+			local mapped = if digits then QForceLoot.NamesByIcon[digits] else nil
+			return {
+				ID = data.ID,
+				Position = pos,
+				End = os.clock() + math.max(0, end_time - now_server),
+				Icon = icon,
+				IconId = mapped or digits or icon,
+				RawIcon = icon,
+				RawDigits = digits,
+				ChargeStart = nil,
+			}
+		end
+
+		local function remove_duped(id: any)
+			QDupedTokens[id] = nil
+			QDupedSmiley[id] = nil
+			QDupedBear[id] = nil
+		end
+
+		local events = QRemotes.Events
+		local ev_create = events:FindFirstChild("DupedTokenCreate")
+		local ev_destroy = events:FindFirstChild("DupedTokenDestroy")
+		local ev_charge = events:FindFirstChild("DupedTokenCharge")
+		local ev_uncharge = events:FindFirstChild("DupedTokenUncharge")
+
+		if ev_create and ev_create:IsA("RemoteEvent") then
+			pcall(function()
+				ev_create.OnClientEvent:Connect(function(data)
+					if type(data) ~= "table" or data.ID == nil then return end
+					local entry = duped_entry(data)
+					local raw_icon = entry.RawIcon
+					local digits = entry.RawDigits
+					if raw_icon == SMILE_ICON or digits == "5877939956" then
+						QDupedSmiley[entry.ID] = entry
+						if QStateConfig.smiley == true then
+							QManager.EnabledTasks.dupedsmiley = true
+						end
+					elseif QBearByIcon[raw_icon] or (digits and QBearByIcon["rbxassetid://" .. digits]) then
+						entry.IconId = raw_icon
+						QDupedBear[entry.ID] = entry
+						QManager.EnabledTasks.dupedbear = true
+					else
+						QDupedTokens[entry.ID] = entry
+						if QStateConfig.duped_tokens == true then
+							QManager.EnabledTasks.dupedtokens = true
+						end
+					end
+				end)
+			end)
+		end
+		if ev_destroy and ev_destroy:IsA("RemoteEvent") then
+			pcall(function()
+				ev_destroy.OnClientEvent:Connect(function(id, collected)
+					remove_duped(id)
+				end)
+			end)
+		end
+		if ev_charge and ev_charge:IsA("RemoteEvent") then
+			pcall(function()
+				ev_charge.OnClientEvent:Connect(function(id)
+					local entry = QDupedTokens[id] or QDupedSmiley[id] or QDupedBear[id]
+					if entry then entry.ChargeStart = os.clock() end
+				end)
+			end)
+		end
+		if ev_uncharge and ev_uncharge:IsA("RemoteEvent") then
+			pcall(function()
+				ev_uncharge.OnClientEvent:Connect(function(id)
+					local entry = QDupedTokens[id] or QDupedSmiley[id] or QDupedBear[id]
+					if entry then entry.ChargeStart = nil end
+				end)
+			end)
+		end
+	end
+
+	QConfig.OnChange("smiley", function(value)
+		if value == true and next(QItems.DupedSmiley) ~= nil then
+			QManager.EnabledTasks.dupedsmiley = true
+		elseif value ~= true then
+			QManager.EnabledTasks.dupedsmiley = nil
+		end
+	end)
+	QConfig.OnChange("duped_tokens", function(value)
+		if value == true and next(QItems.DupedTokens) ~= nil then
+			QManager.EnabledTasks.dupedtokens = true
+		elseif value ~= true then
+			QManager.EnabledTasks.dupedtokens = nil
+		end
+	end)
+
+
+	-- ===================== QUEST FEED / RJ (best effort) =====================
+	local q_feed_last = 0
+	QManager.Add("quest_feed", function(context)
+		if not (QStateConfig.quest_enabled == true and (QStateConfig.quest_feed_bees == true or QStateConfig.quest_treats == true or QStateConfig.quest_level_bees == true or QStateConfig.quest_rj == true)) then
+			return true
+		end
+		local now = os.clock()
+		if now - q_feed_last < 1 then return true end
+		local data = QRemotes.Cache()
+		if not data or not data.Quests then return true end
+		local eggs = data.Eggs or {}
+		for _, active in data.Quests.Active do
+			local qd = QRemotes.QuestData[active.Name]
+			if qd and not qd.Hidden then
+				local tasks = qd.Tasks
+				if type(tasks) == "function" then
+					local ok_res, resolved = pcall(QSecure, tasks, QReplicatedStorage.Quests, data)
+					if ok_res then tasks = resolved else tasks = nil end
+				end
+				if type(tasks) == "table" then
+					local ok_prog, progress = pcall(QRemotes.QuestProgress, tasks, data, active.StartValues, qd.Name)
+					if ok_prog and type(progress) == "table" then
+						for i, task_info in tasks do
+							local task_prog = progress[i]
+							if type(task_info) == "table" and (type(task_prog) ~= "table" or (task_prog[1] or 0) < 1) then
+								if task_info.Type == "Feed Treats" or (task_info.Type == "Use Items" and task_info.Item == "Treat") then
+									if (QStateConfig.quest_feed_bees == true or QStateConfig.quest_treats == true) and (eggs.Treat or 0) > 0 then
+										q_feed_last = now
+										QRemotes.Event.PlayerActivesCommand{ Name = "Treat" }
+										task.wait(0.15)
+										return false
+									end
+								elseif task_info.Type == "Use Items" and task_info.Item == "RoyalJelly" then
+									if QStateConfig.quest_rj == true and (eggs.RoyalJelly or 0) > 0 then
+										q_feed_last = now
+										QRemotes.Event.PlayerActivesCommand{ Name = "Royal Jelly" }
+										task.wait(0.15)
+										return false
+									end
+								elseif task_info.Type == "Have Bees" and type(task_info.Level) == "number" then
+									if QStateConfig.quest_level_bees == true and (eggs.Treat or 0) > 0 then
+										q_feed_last = now
+										QRemotes.Event.PlayerActivesCommand{ Name = "Treat" }
+										task.wait(0.15)
+										return false
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return true
+	end, false, nil, 7)
+	QManager.EnabledTasks.quest_feed = true
+
+
+	-- ===================== SPROUTS =====================
+	do
+		local QSprouts = QItems.Sprout
+		local RARITY_BY_NUM = { "Common", "Rare", "Epic", "Legendary", "Mythic" }
+		local RARITY_RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5 }
+
+		local function sprout_data(model: Instance): any
+			if type(model) ~= "Instance" then return nil end
+			local root_pos = model:FindFirstChild("RootPos")
+			local pos = if root_pos and root_pos:IsA("Vector3Value") then root_pos.Value else nil
+			if not pos then
+				if model:IsA("BasePart") then pos = model.Position
+				else
+					local pp = model:FindFirstChild("Sprout") or model:FindFirstChildWhichIsA("BasePart")
+					if pp and pp:IsA("BasePart") then pos = pp.Position end
+				end
+			end
+			if not pos then return nil end
+			local okf, field = pcall(QFields.Find, pos)
+			if not okf or not field then return nil end
+			local rar = model:GetAttribute("RarityName") or model:GetAttribute("Rarity") or "Common"
+			if type(rar) == "number" then rar = RARITY_BY_NUM[rar] or "Common" end
+			rar = tostring(rar)
+			for name in RARITY_RANK do
+				if string.find(rar, name, 1, true) then rar = name; break end
+			end
+			return {
+				Field = field,
+				Pos = pos,
+				RarityName = rar,
+				Rarity = RARITY_RANK[rar] or 1,
+				Model = model,
+			}
+		end
+
+		local function sprout_added(model: Instance)
+			local data = sprout_data(model)
+			if not data then return end
+			QSprouts[model] = data
+			if QStateConfig.sprouts_enabled == true then
+				QManager.EnabledTasks.sprouts = true
+			end
+		end
+
+		local function sprout_removed(model: Instance)
+			QSprouts[model] = nil
+		end
+
+		local folder = workspace:FindFirstChild("Sprouts")
+		if folder then
+			for _, model in folder:GetChildren() do
+				sprout_added(model)
+			end
+			pcall(function()
+				folder.ChildAdded:Connect(sprout_added)
+				folder.ChildRemoved:Connect(sprout_removed)
+			end)
+		end
+
+		QConfig.OnChange("sprouts_enabled", function(value)
+			if value == true then
+				QManager.EnabledTasks.sprouts = true
+			else
+				QManager.EnabledTasks.sprouts = nil
+			end
+		end)
+		if QStateConfig.sprouts_enabled == true then
+			QManager.EnabledTasks.sprouts = true
+		end
+	end
+
+end
