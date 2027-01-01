@@ -21433,7 +21433,7 @@ __DARKLUA_BUNDLE_MODULES.a3(),
 __DARKLUA_BUNDLE_MODULES.a4() or nil,
 }
 end __DARKLUA_BUNDLE_MODULES.a5=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a5 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a5=v end return v.c end end do local function __modImpl()
-return "pidr.hook by maksos xyesos > eleshok sosi< danila darova"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
+return "pidr.hook by maksos xyesos > eleshok sosi< danila darova kira salam"end __DARKLUA_BUNDLE_MODULES.a6=function()local v=__DARKLUA_BUNDLE_MODULES.cache.a6 if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a6=v end return v.c end end do local function __modImpl()
 const Utils = __DARKLUA_BUNDLE_MODULES.P()
 
 const BUTTON = Color3.fromRGB(44, 47, 61)
